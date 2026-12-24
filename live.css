@@ -107,7 +107,8 @@ body.host.night { background: linear-gradient(#24406f, #6f93bd); }
 #more summary::-webkit-details-marker { display: none; }
 #more summary:focus-visible { outline: 3px solid #ffc94d; outline-offset: 2px; }
 .menu { position: absolute; z-index: 4; right: 0; top: 50px; width: 330px; max-height: 75vh; overflow-y: auto; color: var(--ink); font-size: 16px; box-shadow: 0 14px 40px rgb(20 35 65 / .22); }
-#shared { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+#shared p { margin: 0; }
+#shared .note { margin-top: 8px; }
 #shared ul { list-style: none; margin: 0 0 10px; padding: 0; }
 #shared li { padding: 4px 0; }
 #shared b { margin-left: 8px; padding: 2px 7px; border-radius: 8px; background: var(--berry-dark); color: #fff; font-size: 13px; }
@@ -115,19 +116,18 @@ body.host.night { background: linear-gradient(#24406f, #6f93bd); }
 
 .view { flex: 1; min-height: 0; display: grid; gap: 16px; padding: 4px 20px 20px; }
 
-/* Players: join and next match on the left, up to six teams in two columns on the right. */
-#view-lobby { grid-template-columns: 290px minmax(0, 1fr); }
-.lobby-side { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; }
-.lobby-side .card { flex: none; }
-.lobby-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; }
+/* Lobby and Teams: a narrow column on the left, players or teams on the right. */
+.with-side { grid-template-columns: 290px minmax(0, 1fr); }
+.side-column { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; }
+.side-column .card { flex: none; }
+.main-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; }
 
 .join-card { text-align: center; }
-#qr svg { display: block; width: min(100%, 25vh); height: auto; margin: 0 auto 8px; }
+.qr svg { display: block; width: min(100%, 25vh); height: auto; margin: 0 auto 8px; }
 .host #join-url { margin-bottom: 6px; color: var(--quiet); font-size: 14px; line-height: 1.3; }
 .join-card p { margin-bottom: 8px; }
 .join-card .code { font-size: 32px; line-height: 1; letter-spacing: .12em; color: var(--berry); }
 .count { display: inline-block; padding: 3px 12px; border-radius: 999px; background: #fbe9ea; color: var(--berry-dark); font-size: 15px; font-weight: 700; }
-.host .join-card .count { margin: 0; }
 
 .host select { font: inherit; color: var(--ink); background: #fff; }
 .next-card { flex: 1 0 auto !important; }
@@ -193,15 +193,27 @@ body.host.night { background: linear-gradient(#24406f, #6f93bd); }
 .host .note { color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
 .shared { flex: none; padding: 2px 7px; border-radius: 8px; background: #ffe9ad; color: #5c4300; font-size: 12px; font-weight: 700; white-space: nowrap; }
 
+/* Lobby: everyone who has joined, with a team list beside each name. */
+.joined-head { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-bottom: 10px; }
+.host .joined-head h2 { margin: 0; font-size: 24px; }
+.host .joined-head p { flex: 1; margin: 0; color: var(--quiet); }
+.joined-head .primary { width: auto; min-height: 46px; padding: 0 22px; font-size: 17px; }
+#joined { display: flex; flex-direction: column; min-height: 0; }
+#people { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); grid-auto-rows: minmax(40px, 58px); align-content: start; gap: 8px; overflow-y: auto; }
+#people li { padding-right: 6px; font-size: clamp(16px, 1.1vw, 20px); }
+#people select { position: static; flex: none; width: 146px; height: auto; min-height: 34px; padding: 0 6px; opacity: 1; border: 0; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 700; }
+#people select.needed { background: #fff; color: var(--ink); border: 2px dashed #b26a00; }
+#people option { background: #fff; color: var(--ink); }
+
 /* Laptop windows that are not very tall: tighter, so six teams of six still fit. */
 @media (max-height: 780px) {
   body.host { --chip: 29px; }
   #bar { padding: 6px 20px; }
   .view { gap: 10px; padding-bottom: 12px; }
-  .lobby-side, .lobby-main, #teams { gap: 10px; }
+  .side-column, .main-column, #teams { gap: 10px; }
   .host .card { border-radius: 18px; padding: 10px 16px; }
   .host h2 { margin-bottom: 6px; }
-  #qr svg { width: 19vh; margin-bottom: 4px; }
+  .qr svg { width: 19vh; margin-bottom: 4px; }
   .join-card p, .host #join-url, .field-row { margin-bottom: 5px; }
   .join-card .code { font-size: 26px; }
   .field-row select { min-height: 36px; }

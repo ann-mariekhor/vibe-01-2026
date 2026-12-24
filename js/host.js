@@ -25,7 +25,7 @@
   let current = 'start';
   function show(view) {
     current = view;
-    for (const name of ['start', 'lobby', 'match', 'board']) $(`view-${name}`).hidden = name !== view;
+    for (const name of ['start', 'lobby', 'teams', 'match', 'board']) $(`view-${name}`).hidden = name !== view;
     $('bar').hidden = view === 'start';
     document.body.classList.toggle('night', view === 'match'); // only the match has the night sky
     for (const b of document.querySelectorAll('[data-view]')) {
@@ -49,17 +49,23 @@
   // Redrawing would close an open list or lose half-typed text, so it waits until that is done.
   let waitingToRender = false;
   function isBusy(node) {
-    if (!node || !$('view-lobby').contains(node)) return false;
+    if (!node || !$(`view-${current}`).contains(node)) return false;
     if (node.matches('input')) return true;
     if (!node.matches('select')) return false;
     try { return node.matches(':open'); } catch { return true; } // older browsers cannot tell if a list is open
   }
   function render() {
-    waitingToRender = current === 'lobby' && isBusy(document.activeElement);
+    $('add-team').hidden = Object.keys(data.teams).length >= Live.TEAM_COLOURS.length;
+    waitingToRender = isBusy(document.activeElement);
     if (waitingToRender) return;
+    const focused = document.activeElement && document.activeElement.dataset.uid;
     if (current === 'lobby') renderLobby();
+    if (current === 'teams') renderTeams();
     if (current === 'match') renderMatch();
     if (current === 'board') renderBoard();
+    // The lists were rebuilt, so give the keyboard back its place.
+    const again = focused && [...$(`view-${current}`).querySelectorAll('select')].find((s) => s.dataset.uid === focused);
+    if (again) again.focus();
   }
   setInterval(() => { if (waitingToRender) render(); }, 300);
 
@@ -71,13 +77,11 @@
   // Teams in a steady order: the colour numbers follow Team 1, Team 2 and so on.
   const teamList = () => Object.entries(data.teams).sort((a, b) => a[1].colour - b[1].colour);
 
-  // One player. An invisible list covers the whole chip, so clicking anywhere on it lets the host
-  // pick a team or remove the player, without buttons cluttering the big screen.
-  function chip(p, sharing) {
-    const { online } = data.players[p.uid];
+  // The list to choose a player's team, or remove them.
+  function teamPicker(p) {
     const team = data.teams[p.team];
     const pick = el('select', { ariaLabel: `Team for ${p.name}` },
-      ...(team ? [] : [el('option', { value: '', textContent: 'Choose a team' })]),
+      ...(team ? [] : [el('option', { value: '', textContent: 'Pick a team' })]),
       ...teamList().map(([id, t]) => el('option', { value: id, textContent: t.name })),
       ...(team ? [el('option', { value: '', textContent: 'No team' })] : []),
       el('option', { value: 'remove', textContent: 'Remove from the game' }));
@@ -90,15 +94,23 @@
       else room.child(`assign/${p.uid}`).set(chosen || null);
       render();
     });
+    return pick;
+  }
+
+  // One player. In the lobby the team list is in plain sight. On the Teams page it is invisible
+  // and covers the whole row, so clicking a name opens it without cluttering the big screen.
+  function chip(p, sharing) {
+    const { online } = data.players[p.uid];
+    const team = data.teams[p.team];
     const face = el('span', { className: 'face', textContent: Array.from(p.name)[0].toUpperCase() });
     if (team) face.style.background = colourOf(team);
     return el('li', { className: online ? '' : 'away' },
       face,
       el('span', { className: 'who', textContent: p.name }),
-      ...(sharing.has(p.uid) ? [el('span', { className: 'shared', textContent: 'Shared', title: 'Shares a phone. See Options.' })] : []),
+      ...(sharing.has(p.uid) ? [el('span', { className: 'shared', textContent: 'Shared', title: 'Shares a phone. See the Lobby.' })] : []),
       ...(online ? [] : [el('span', { className: 'note', textContent: 'away' })]),
       ...(p.score === null ? [] : [el('span', { className: 'pts', textContent: p.score })]),
-      pick);
+      teamPicker(p));
   }
 
   function teamCard(id, team, members, sharing) {
@@ -126,7 +138,6 @@
   }
 
   // Who joined from the same phone. Two people on one team from one phone is worth a look.
-  // It is in the Options menu, so it is not on the big screen all the time.
   function sharedList(groups, unknown) {
     const teamName = (p) => (data.teams[p.team] ? data.teams[p.team].name : 'no team');
     const lines = groups.map((group) => {
@@ -143,22 +154,44 @@
     ];
   }
 
-  function renderLobby() {
-    const people = Standings.individuals(data).sort((a, b) => a.name.localeCompare(b.name));
-    $('joined').textContent = `${people.length} joined, ${people.filter((p) => data.players[p.uid].online).length} connected`;
+  function everyone() {
     const { groups, unknown } = Standings.sharedPhones(data);
-    const sharing = new Set(groups.flat().map((p) => p.uid));
-    const focused = document.activeElement && document.activeElement.dataset.uid;
+    return { people: Standings.individuals(data), groups, unknown, sharing: new Set(groups.flat().map((p) => p.uid)) };
+  }
+  const hasNoTeam = (p) => !p.team || !data.teams[p.team];
 
-    const loose = people.filter((p) => !p.team || !data.teams[p.team]);
-    $('waiting').querySelector('h2').textContent = loose.length ? 'Waiting for a team'
-      : people.length ? 'Everyone has a team' : 'Waiting for players to join';
+  // The lobby: who has joined, their team, and who shares a phone.
+  function renderLobby() {
+    const { people, groups, unknown, sharing } = everyone();
+    // In the order they joined, so nobody jumps to another place while the host picks teams.
+    people.sort((a, b) => data.players[a.uid].joinedAt - data.players[b.uid].joinedAt);
+    const waiting = people.filter(hasNoTeam).length;
+    const away = people.filter((p) => !data.players[p.uid].online).length;
+    $('joined-count').textContent = people.length;
+    $('joined-note').textContent = [
+      !people.length ? 'Players appear here when they join.' : waiting ? `${waiting} still need${waiting === 1 ? 's' : ''} a team` : 'Everyone has a team',
+      ...(away ? [`${away} away`] : []),
+    ].join(', ');
+    $('to-teams').hidden = !people.length || waiting > 0;
+    $('people').replaceChildren(...people.map((p) => {
+      const row = chip({ ...p, score: null }, sharing); // scores are on the other pages
+      const pick = row.querySelector('select');
+      if (hasNoTeam(p)) pick.className = 'needed';
+      else pick.style.background = colourOf(data.teams[p.team]);
+      return row;
+    }));
+    $('shared').replaceChildren(...sharedList(groups, unknown));
+  }
+  $('to-teams').addEventListener('click', () => show('teams'));
+
+  // The confirmed teams, and who plays next.
+  function renderTeams() {
+    const { people, sharing } = everyone();
+    people.sort((a, b) => a.name.localeCompare(b.name));
+    const loose = people.filter(hasNoTeam);
+    $('waiting').hidden = !loose.length;
     $('waiting').querySelector('ul').replaceChildren(...loose.map((p) => chip(p, sharing)));
     $('teams').replaceChildren(...teamList().map(([id, team]) => teamCard(id, team, people.filter((p) => p.team === id), sharing)));
-    $('shared').replaceChildren(...sharedList(groups, unknown));
-    $('add-team').hidden = Object.keys(data.teams).length >= Live.TEAM_COLOURS.length;
-    const again = focused && [...$('view-lobby').querySelectorAll('select')].find((s) => s.dataset.uid === focused);
-    if (again) again.focus();
 
     for (const id of ['pick-a', 'pick-b']) {
       const chosen = $(id).value;
@@ -179,6 +212,7 @@
     const used = Object.values(data.teams).map((t) => t.colour);
     const colour = Live.TEAM_COLOURS.findIndex((_, i) => !used.includes(i));
     room.child('teams').push({ name: `Team ${colour + 1}`, colour });
+    show('teams');
   });
 
   function suggest() {
@@ -255,13 +289,13 @@
   $('stop').addEventListener('click', () => {
     if (data.match.state === 'running' && !window.confirm('Stop this match? It will not count.')) return;
     room.update({ match: null, live: null });
-    show('lobby');
+    show('teams');
   });
   $('again').addEventListener('click', () => {
     const { a, b } = data.match;
     if (data.players[a.uid] && data.players[b.uid]) callPlayers(a.uid, b.uid, Live.typeOf(data.match));
   });
-  $('next-match').addEventListener('click', () => { setKind('normal'); show('lobby'); suggest(); });
+  $('next-match').addEventListener('click', () => { setKind('normal'); show('teams'); suggest(); });
   $('see-board').addEventListener('click', () => show('board'));
 
   // A new match, or the same one after this page was reloaded.
@@ -413,7 +447,7 @@
   function tieNote(group) {
     const names = group.map((t) => t.name).join(' and ');
     const play = el('button', { type: 'button', className: 'primary', textContent: 'Play a Golden Round' });
-    play.addEventListener('click', () => { show('lobby'); setKind('golden', `${names} are tied. Choose one champion from each.`); });
+    play.addEventListener('click', () => { show('teams'); setKind('golden', `${names} are tied. Choose one champion from each.`); });
     return el('div', {}, el('p', { textContent: `${names} are tied.` }), play);
   }
 
@@ -439,7 +473,7 @@
     const qr = qrcode(0, 'M');
     qr.addData(url.href);
     qr.make();
-    $('qr').innerHTML = qr.createSvgTag({ scalable: true, margin: 2 }); // made here from our own address
+    for (const place of document.querySelectorAll('.qr')) place.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 }); // made here from our own address
     $('join-url').replaceChildren(url.host, el('wbr'), url.pathname); // breaks only between the two parts
     $('join-code').textContent = $('bar-code').textContent = code;
     $('bar-code').textContent = `Code ${code}`;

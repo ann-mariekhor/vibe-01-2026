@@ -13,7 +13,8 @@
   <header id="bar" hidden>
     <strong>Catch the presents</strong>
     <nav>
-      <button type="button" data-view="lobby">Players</button>
+      <button type="button" data-view="lobby">Lobby</button>
+      <button type="button" data-view="teams">Teams</button>
       <button type="button" data-view="match">Match</button>
       <button type="button" data-view="board">Leaderboard</button>
     </nav>
@@ -22,7 +23,6 @@
     <details id="more">
       <summary>Options</summary>
       <div class="card menu">
-        <div id="shared"></div>
         <button id="add-team" class="secondary" type="button">Add a team</button>
         <button id="clear-results" class="secondary" type="button">Clear all scores</button>
         <button id="end-room" class="secondary danger" type="button">End and delete everything</button>
@@ -37,14 +37,32 @@
     <button id="open-room" class="primary" type="button" hidden>Open a room</button>
   </section>
 
-  <section id="view-lobby" class="view" hidden>
-    <div class="lobby-side">
+  <section id="view-lobby" class="view with-side" hidden>
+    <div class="side-column">
       <div class="card join-card">
         <h2>Scan to join</h2>
-        <div id="qr"></div>
+        <div class="qr"></div>
         <p id="join-url"></p>
         <p>Code <b id="join-code" class="code"></b></p>
-        <p id="joined" class="count"></p>
+      </div>
+      <div class="card" id="shared"></div>
+    </div>
+    <div class="card" id="joined">
+      <div class="joined-head">
+        <h2>Players joined</h2>
+        <span id="joined-count" class="count"></span>
+        <p id="joined-note"></p>
+        <button id="to-teams" class="primary" type="button">See the teams</button>
+      </div>
+      <ul id="people" class="chips"></ul>
+    </div>
+  </section>
+
+  <section id="view-teams" class="view with-side" hidden>
+    <div class="side-column">
+      <div class="card join-card">
+        <h2>Join or see scores</h2>
+        <div class="qr"></div>
       </div>
       <div class="card next-card">
         <h2>Next match</h2>
@@ -60,8 +78,8 @@
         <p id="next-note" role="status"></p>
       </div>
     </div>
-    <div class="lobby-main">
-      <div class="card" id="waiting"><h2></h2><ul class="chips"></ul></div>
+    <div class="main-column">
+      <div class="card" id="waiting"><h2>Waiting for a team</h2><ul class="chips"></ul></div>
       <div id="teams"></div>
     </div>
   </section>
@@ -85,7 +103,7 @@
       <header><span class="who"></span><span class="team-pill"></span><output class="points">0</output></header>
       <div class="screen"><canvas aria-label="Player 2's game"></canvas><p class="status"></p></div>
     </div>
-    <p id="no-match" class="card">No match yet. Pick two players under Players.</p>
+    <p id="no-match" class="card">No match yet. Pick two players under Teams.</p>
   </section>
 
   <section id="view-board" class="view" hidden>

@@ -4,7 +4,7 @@ A web game for any phone. Slide your finger to move Santa's sleigh, catch presen
 
 - Present: +10
 - Coal: −20 (the score never goes below 0)
-- Snowflake: +10. There is one, and it is the last thing to fall
+- Golden snowflake: +10. There is one, and it is the last thing to fall
 - A perfect score is 1000
 - The top 10 scores are saved on the phone you play on
 

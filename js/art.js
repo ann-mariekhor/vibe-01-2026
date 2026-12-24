@@ -62,11 +62,11 @@
     c.beginPath(); c.moveTo(5, -2); c.lineTo(14, -2); c.lineTo(10, 9); c.lineTo(1, 7); c.closePath(); c.fill();
   }
 
-  // Bigger than the background snow, with a dark edge so it shows against the pale horizon.
+  // Golden, and bigger than the background snow. The dark edge shows it against the pale horizon.
   function snowflake(c) {
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    for (const [colour, width] of [['#1f5fa8', 9], ['#eafaff', 4]]) {
+    for (const [colour, width] of [['#7a4300', 9.5], ['#ffcf3f', 5]]) {
       c.strokeStyle = colour;
       c.lineWidth = width;
       c.beginPath();

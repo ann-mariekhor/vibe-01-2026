@@ -37,6 +37,7 @@
         <p id="join-error" class="error" role="alert" hidden></p>
         <button id="join-button" class="primary" type="submit">Join</button>
       </form>
+      <button id="join-switch" class="secondary" type="button" hidden>Someone else is playing on this phone</button>
     </section>
 
     <section id="panel-lobby" class="panel" hidden>
@@ -44,11 +45,21 @@
       <p id="lobby-team" class="team-pill"></p>
       <p id="lobby-text"></p>
       <button id="ready" class="primary" type="button" hidden>I’m ready</button>
+      <button id="switch" class="secondary" type="button">Someone else is playing on this phone</button>
+    </section>
+
+    <section id="panel-switch" class="panel" hidden>
+      <h2>Who is playing?</h2>
+      <p>Everyone keeps their own team and score.</p>
+      <div id="people"></div>
+      <button id="new-person" class="primary" type="button">New player</button>
+      <button id="switch-back" class="secondary" type="button">Back</button>
     </section>
 
     <p id="offline" role="status" hidden>No connection. Trying again.</p>
   </main>
 
+  <script src="js/check.js"></script>
   <script src="vendor/firebase-app-compat.js"></script>
   <script src="vendor/firebase-auth-compat.js"></script>
   <script src="vendor/firebase-database-compat.js"></script>

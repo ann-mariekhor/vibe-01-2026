@@ -3,6 +3,8 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
+  // Swaps a node's contents. replaceChildren does the same but is missing on older phones.
+  const fill = (node, children) => { node.textContent = ''; node.append(...children); };
   const view = Engine.createView($('canvas'));
   const { COUNT_STEP } = Engine;
 
@@ -96,7 +98,7 @@
       `Presents caught: ${round.presents}.`,
       `Coal hit: ${round.coal}.`,
       `Snowflakes: ${round.snowflakes}.`,
-    ].map((part) => part.replaceAll(' ', '\u00a0')).join(' '); // lines only break between the parts
+    ].map((part) => part.replace(/ /g, '\u00a0')).join(' '); // lines only break between the parts
     const { score } = round;
     if (!(await store.qualifies(score))) {
       showScores(null, `You scored ${score}. ${score > 0 ? 'Not in the top 10 this time.' : 'Catch a present to get on the board.'}`);
@@ -104,7 +106,7 @@
     }
     const names = [...new Set((await store.top()).map((e) => e.name))].slice(0, 6);
     $('name').value = '';
-    $('name-chips').replaceChildren(...names.map((name) => {
+    fill($('name-chips'), names.map((name) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = name;
@@ -119,7 +121,7 @@
     if (!(await store.isPersistent())) lines.push('This browser blocks saving, so scores go when you close the page.');
     $('scores-note').textContent = lines.filter(Boolean).join(' ');
     $('scores-note').hidden = !$('scores-note').textContent;
-    $('scores-list').replaceChildren(...list.map((e, i) => {
+    fill($('scores-list'), list.map((e, i) => {
       const li = document.createElement('li');
       if (mine && e.at === mine.at && e.name === mine.name) li.className = 'mine';
       for (const [cls, text] of [['rank', i + 1], ['who', e.name], ['pts', e.score]]) {

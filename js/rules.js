@@ -34,6 +34,8 @@
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
   }
 
+  const LAST_STAGE = STAGES[STAGES.length - 1];
+
   function shuffle(list, rng) {
     for (let i = list.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
@@ -99,7 +101,7 @@
   function buildSchedule(rng = Math.random) {
     let landings = [];
     for (const stage of STAGES) {
-      const isLast = stage === STAGES.at(-1);
+      const isLast = stage === LAST_STAGE;
       let tried;
       do {
         const kinds = stageKinds(stage, stage.snowflakes - (isLast ? 1 : 0), rng);
@@ -109,7 +111,7 @@
       landings = tried;
     }
     // The last snowflake of the round falls on its own, to end it.
-    landings.push({ land: RULES.FINALE_AT, kind: 'snowflake', stage: STAGES.at(-1) });
+    landings.push({ land: RULES.FINALE_AT, kind: 'snowflake', stage: LAST_STAGE });
 
     let prev = null;
     let beforePrev = null;

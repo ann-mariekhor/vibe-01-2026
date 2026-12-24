@@ -13,12 +13,13 @@
 
   let offset = 0; // server clock minus this device's clock, in milliseconds
 
-  // Signs in without an account. The browser keeps the same identity after a reload.
-  async function connect() {
+  // Signs in without an account. The browser keeps the same identity after a reload. People who
+  // share a phone each get their own `person`, which Firebase remembers separately.
+  async function connect(person = '') {
     if (!config) throw new Error('not-set-up');
-    firebase.initializeApp(config);
-    const auth = firebase.auth();
-    const db = firebase.database();
+    const app = person ? firebase.initializeApp(config, person) : firebase.initializeApp(config);
+    const auth = app.auth();
+    const db = app.database();
     if (emulator) {
       auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true });
       db.useEmulator('127.0.0.1', 9000);

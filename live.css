@@ -40,6 +40,10 @@
   white-space: nowrap;
 }
 
+#people { display: grid; gap: 8px; margin-bottom: 8px; }
+#people:empty { display: none; }
+#people button { background: #e3eaf5; color: var(--ink); }
+
 /* ---------- the host's laptop and the TV (host.html) ---------- */
 body.host {
   display: flex;

@@ -111,3 +111,16 @@ Defaults:
 - **Who can write what** is enforced by `database.rules.json`: players can change only their own name and their own live game, and only the host's laptop sets teams, matches and results. A determined player could still send a false score for their own game.
 
 This replaces the "to decide" list in decision 3 for the live event. The one-phone game keeps its own leaderboard on each phone.
+
+## 15. Older and shared phones (Owner, 2026-12-24)
+
+Owner's choices:
+
+- Support more older phones, and tell people clearly when a phone is too old.
+- Let several people play from one phone, each keeping their own score.
+
+Defaults:
+
+- **Oldest phones:** iOS 13.4 or Chrome 80. The Firebase library uses code that older browsers cannot read. This was tested by removing newer features from a current browser, not on real old phones.
+- **Shared phones:** each person gets their own anonymous sign-in, so the database rules did not change. The phone remembers who has joined from it in the current room. The switch is hidden while someone is being called or is playing.
+- **One person at a time:** the others on a shared phone show as "away" on the host page, and **Suggest a pair** skips them until the phone switches to them.

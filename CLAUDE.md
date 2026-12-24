@@ -19,6 +19,7 @@ To test the live mode without the real database, run the Firebase emulator with 
 | `join.html` | A player's phone in a live match |
 | `host.html` | The host's laptop and TV: teams, matches side by side, leaderboard |
 | `style.css`, `live.css` | The shared look, and extras for the two live pages |
+| `js/check.js` | Tells a phone that is too old for the game. Loads first and uses only very old JavaScript |
 | `js/rules.js` | Points, difficulty, item schedule. No browser code |
 | `js/scores.js` | One-phone leaderboard storage. No browser code |
 | `js/standings.js` | Live team totals, rankings and next pair. No browser code |
@@ -38,6 +39,7 @@ Scripts load in the order listed in each page and share globals: `Rules`, `Score
 ## Rules to keep
 
 - **Works on any phone.** Test at 320 px wide, in portrait and sideways. Touch targets are at least 44 px.
+- **Older phones.** The phone pages aim for iOS 13.4 and Chrome 80 or newer. Avoid later features there, such as `.at()`, `replaceAll`, `replaceChildren` and CSS `inset`. If the minimum changes, update `js/check.js`.
 - **Fair scores.** Every round has the same number of presents and coal, and fall speed depends on screen height, not pixels. If points or difficulty change, old scores are no longer comparable: raise the version in the storage key in `scores.js`.
 - **Storage stays behind `scores.js`.** `game.js` only calls `top`, `qualifies`, `add`, `clear` and `isPersistent`, all async. A shared leaderboard replaces this file's store, not the game.
 - **Names are untrusted text.** Show them with `textContent`, never `innerHTML`.

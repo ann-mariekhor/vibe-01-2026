@@ -7,10 +7,10 @@
   const SEND_EVERY = 0.08; // seconds between updates to the host's screen
 
   // ---------- screens ----------
-  let screen = 'message'; // message, join, lobby or play
+  let screen = 'message'; // message, join, lobby, switch or play
   function show(next) {
     screen = next;
-    for (const name of ['message', 'join', 'lobby']) $(`panel-${name}`).hidden = name !== next;
+    for (const name of ['message', 'join', 'lobby', 'switch']) $(`panel-${name}`).hidden = name !== next;
     $('hud').hidden = next !== 'play';
   }
   function message(title, text) {
@@ -109,21 +109,64 @@
   });
   Engine.attachSteering($('canvas'), () => (play && !play.finished ? play.round : null));
 
+  // ---------- people sharing this phone ----------
+  // Remembered on the phone: who has joined from it in this room, and who is playing now.
+  const PEOPLE_KEY = 'catch-the-presents.people';
+  const asked = Live.cleanCode(new URLSearchParams(location.search).get('room'));
+  let phone = { code: asked, current: '', people: [] }; // people: { id, name }
+  try {
+    const saved = JSON.parse(localStorage.getItem(PEOPLE_KEY));
+    if (saved && saved.code === asked && Array.isArray(saved.people)) phone = saved;
+  } catch { /* storage blocked or damaged: start with one person */ }
+  function savePhone() {
+    try { localStorage.setItem(PEOPLE_KEY, JSON.stringify(phone)); return true; } catch { return false; }
+  }
+  // Starting the page again as someone else is the simplest way to change every listener.
+  function playAs(id) {
+    phone.current = id;
+    if (savePhone()) location.reload();
+    else message('This browser cannot switch players', 'Open the link in another browser, or use another phone.');
+  }
+  function rememberPerson(code, name) {
+    if (phone.code !== code) phone = { code, current: phone.current, people: [] };
+    phone.people = [...phone.people.filter((p) => p.id !== phone.current), { id: phone.current, name }];
+    savePhone();
+    const url = new URL(location.href); // so a reload finds the room even if the code was typed
+    url.searchParams.set('room', code);
+    history.replaceState(null, '', url);
+  }
+
+  function choosePerson() {
+    $('people').textContent = '';
+    for (const person of phone.people.filter((p) => p.id !== phone.current)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = person.name;
+      b.addEventListener('click', () => playAs(person.id));
+      $('people').append(b);
+    }
+    show('switch');
+  }
+  $('switch').addEventListener('click', choosePerson);
+  $('join-switch').addEventListener('click', choosePerson);
+  $('new-person').addEventListener('click', () => playAs(`person-${Date.now()}`));
+  $('switch-back').addEventListener('click', () => { show(known.me ? 'lobby' : 'join'); showLobby(); });
+
   // ---------- connecting ----------
   let db;
   let uid;
   let room = null;
   try {
-    ({ db, uid } = await Live.connect());
+    ({ db, uid } = await Live.connect(phone.current));
   } catch (e) {
     if (e.message === 'not-set-up') message('Not ready yet', 'The live game has not been set up. Ask the host.');
     else message('Could not connect', 'Check your internet connection, then reload this page.');
     return;
   }
 
-  const asked = Live.cleanCode(new URLSearchParams(location.search).get('room'));
   $('code').value = asked;
   $('code-row').hidden = asked.length === 4;
+  $('join-switch').hidden = !phone.people.some((p) => p.id !== phone.current);
 
   // ---------- joining ----------
   // Everything this phone knows about the room, kept up to date by the listeners below.
@@ -191,6 +234,7 @@
       }
       $('name').blur();
       await room.child(`players/${uid}`).set({ name, joinedAt: Live.now(), online: true });
+      rememberPerson(room.key, name);
       watchRoom();
     } catch {
       joinError('That did not work. Check your connection and try again.');
@@ -207,7 +251,7 @@
     if (known.closed) return;
     const { me, match } = known;
     if (!me) {
-      if (screen !== 'join' && !play) show('join');
+      if (screen !== 'join' && screen !== 'switch' && !play) show('join');
       return;
     }
     const side = mySide(match);
@@ -235,6 +279,8 @@
     const side = mySide(match);
     const called = side && match.state === 'waiting';
     const ready = called && me.ready === match.id;
+    if (screen === 'switch' && !called) return; // leave the list open unless it is their turn
+    $('switch').hidden = Boolean(called);
     let text = team ? 'You’re in. Keep this page open. It will tell you when it’s your turn.' : 'You’re in. The host will give you a team.';
     if (result) text = `You scored ${result.score}. Watch the big screen for the leaderboard.`;
     if (called) {
@@ -256,7 +302,8 @@
     try {
       const found = await openRoom(asked);
       if (found === 'old') { message('This page is out of date', 'Reload it to join.'); return; }
-      if (found === 'ok' && (await room.child(`players/${uid}`).get()).exists()) { watchRoom(); return; }
+      const me = found === 'ok' ? (await room.child(`players/${uid}`).get()).val() : null;
+      if (me) { rememberPerson(asked, me.name); watchRoom(); return; }
     } catch { /* the form below reports any problem when they join */ }
   }
   show('join');

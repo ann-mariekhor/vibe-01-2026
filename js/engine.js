@@ -118,7 +118,7 @@
     let done = new Set();   // catches already shown
 
     round.receive = ({ t, x, caught: list }) => {
-      if (!path.length || t > path.at(-1).t) path.push({ t, x });
+      if (!path.length || t > path[path.length - 1].t) path.push({ t, x });
       caught = new Set(list);
     };
 

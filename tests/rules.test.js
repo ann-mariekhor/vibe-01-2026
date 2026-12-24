@@ -8,32 +8,46 @@ function seeded(seed) {
 }
 const rounds = Array.from({ length: 300 }, (_, i) => Rules.buildSchedule(seeded(i + 1)));
 
-test('every round has the same number of presents and coal', () => {
-  const totals = new Set(rounds.map((r) => {
-    const coal = r.filter((i) => i.kind === 'coal').length;
-    return `${r.length - coal}/${coal}`;
-  }));
-  assert.equal(totals.size, 1, [...totals].join(' '));
+const landsAt = (item) => item.t + item.fall * Rules.SLEIGH_Y;
+
+test('every round has 22/10, 33/15 and 44/20 presents and coal in its three stages', () => {
+  for (const r of rounds) {
+    const counts = [[0, 0], [0, 0], [0, 0]];
+    for (const item of r) counts[Math.floor(landsAt(item) / 20)][item.kind === 'coal' ? 1 : 0]++;
+    assert.deepEqual(counts, [[22, 10], [33, 15], [44, 20]]);
+  }
 });
 
-test('items stay on screen and move sideways between drops', () => {
+test('items fall faster in each stage', () => {
+  for (const item of rounds[0]) {
+    assert.equal(item.fall, Rules.STAGES[Math.floor(landsAt(item) / 20)].fall);
+  }
+  const falls = Rules.STAGES.map((s) => s.fall);
+  assert.ok(falls[0] > falls[1] && falls[1] > falls[2]);
+});
+
+test('items stay on screen and never form a line or bounce between two spots', () => {
   for (const r of rounds) {
     r.forEach((item, i) => {
       assert.ok(item.x >= Rules.EDGE_MARGIN && item.x <= Rules.FIELD_WIDTH - Rules.EDGE_MARGIN);
-      if (i) assert.ok(Math.abs(item.x - r[i - 1].x) >= Rules.MIN_STEP - 1e-9);
+      if (i < 1) return;
+      const step = item.x - r[i - 1].x;
+      assert.ok(Math.abs(step) >= Rules.MIN_STEP);
+      if (i < 2) return;
+      assert.ok(Math.abs(step - (r[i - 1].x - r[i - 2].x)) >= 60, 'three in a line');
+      assert.ok(Math.abs(item.x - r[i - 2].x) >= 40, 'back to the same spot');
     });
   }
 });
 
-test('every item reaches the sleigh before the round ends', () => {
-  for (const item of rounds[0]) {
-    assert.ok(item.t + item.fall * Rules.SLEIGH_Y < Rules.ROUND_SECONDS);
+test('items drop and land in order, inside the round', () => {
+  for (const r of rounds) {
+    assert.ok(r[0].t >= 0);
+    assert.ok(landsAt(r.at(-1)) < Rules.ROUND_SECONDS);
+    r.forEach((item, i) => {
+      if (i) assert.ok(item.t > r[i - 1].t && landsAt(item) > landsAt(r[i - 1]));
+    });
   }
-});
-
-test('items land in the order they were dropped', () => {
-  const lands = rounds[0].map((i) => i.t + i.fall * Rules.SLEIGH_Y);
-  lands.forEach((t, i) => { if (i) assert.ok(t > lands[i - 1]); });
 });
 
 test('scoring: presents add, coal subtracts, never below zero', () => {

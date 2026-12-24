@@ -11,17 +11,20 @@
     SLEIGH_Y: 0.76,       // fraction of the screen height
     PRESENT_REACH: 48,    // half-width in which the sleigh catches a present
     COAL_REACH: 36,       // smaller, so near misses with coal are forgiven
-    MIN_STEP: 76,         // sideways gap between one item and the next
-    MAX_STEP: 230,
+    MIN_STEP: 70,         // smallest sideways gap between one item and the next
   };
 
-  const lerp = (a, b, t) => a + (b - a) * t;
-
-  // Seconds until the next item, and seconds an item takes to cross the screen.
-  // Speed is per screen height, so tall and short phones are equally hard.
-  const spawnGap = (t) => lerp(0.85, 0.4, t / RULES.ROUND_SECONDS);
-  const fallSeconds = (t) => lerp(2.9, 1.7, t / RULES.ROUND_SECONDS);
-  const coalPerTen = (t) => (t < 15 ? 2 : t < 40 ? 3 : 4);
+  // The round gets faster at 20 and 40 seconds. Items count in the stage they reach the sleigh.
+  //   fall:    seconds to cross the screen. It is per screen height, so tall and short phones
+  //            are equally hard
+  //   maxStep: largest sideways gap between one item and the next
+  //   uneven:  how irregular the timing is. 0 is a steady beat
+  const STAGES = [
+    { from: 0, to: 20, presents: 22, coal: 10, fall: 2.7, maxStep: 210, uneven: 0.08 },
+    { from: 20, to: 40, presents: 33, coal: 15, fall: 2.1, maxStep: 240, uneven: 0.1 },
+    { from: 40, to: 60, presents: 44, coal: 20, fall: 1.6, maxStep: 290, uneven: 0.16 },
+  ];
+  const BATCH = 16; // every 16 items hold 11 presents and 5 coal, so coal never bunches up
 
   function shuffle(list, rng) {
     for (let i = list.length - 1; i > 0; i--) {
@@ -31,39 +34,71 @@
     return list;
   }
 
-  function nextX(prev, rng) {
-    const min = RULES.EDGE_MARGIN;
-    const max = RULES.FIELD_WIDTH - RULES.EDGE_MARGIN;
-    if (prev === null) return lerp(min, max, rng());
-    const step = lerp(RULES.MIN_STEP, RULES.MAX_STEP, rng());
-    const dir = rng() < 0.5 ? -1 : 1;
-    const x = prev + dir * step;
-    if (x >= min && x <= max) return x;
-    const other = prev - dir * step;
-    if (other >= min && other <= max) return other;
-    return prev < RULES.FIELD_WIDTH / 2 ? max : min;
+  // Picks a random spot that does not make a pattern with the two items before it.
+  function nextX(prev, beforePrev, maxStep, rng) {
+    const spots = [];
+    for (let x = RULES.EDGE_MARGIN; x <= RULES.FIELD_WIDTH - RULES.EDGE_MARGIN; x++) {
+      if (prev !== null) {
+        const step = Math.abs(x - prev);
+        if (step < RULES.MIN_STEP || step > maxStep) continue;
+      }
+      if (beforePrev !== null) {
+        const straightOn = prev + (prev - beforePrev);
+        if (Math.abs(x - straightOn) < 60) continue;  // no straight or diagonal lines
+        if (Math.abs(x - beforePrev) < 40) continue;  // no bouncing between two spots
+      }
+      spots.push(x);
+    }
+    return spots[Math.floor(rng() * spots.length)];
+  }
+
+  // When each item of a stage reaches the sleigh.
+  function landingTimes(stage, rng) {
+    const count = stage.presents + stage.coal;
+    // The first item needs time to fall, and the last must land before the clock hits zero.
+    const from = Math.max(stage.from, stage.fall * RULES.SLEIGH_Y + 0.1);
+    const to = Math.min(stage.to, RULES.ROUND_SECONDS - 0.2);
+    const gap = (to - from) / count;
+    return Array.from({ length: count }, (_, i) =>
+      from + (i + 0.5 + (rng() * 2 - 1) * stage.uneven) * gap);
+  }
+
+  function stageKinds(stage, rng) {
+    const kinds = [];
+    const batches = (stage.presents + stage.coal) / BATCH;
+    for (let b = 0; b < batches; b++) {
+      const coal = stage.coal / batches;
+      kinds.push(...shuffle(Array.from({ length: BATCH }, (_, i) => (i < coal ? 'coal' : 'present')), rng));
+    }
+    return kinds;
+  }
+
+  // Coal flashes the screen red. More than 3 flashes in a second can be unsafe for some players.
+  function flashIsSafe(landings) {
+    const coal = landings.filter((item) => item.kind === 'coal');
+    return coal.every((item, i) => i < 3 || item.land - coal[i - 3].land > 1.05);
   }
 
   // The full list of falling items for one round. Positions and order are random, but the
   // number of presents and coal is the same every round, so scores can be compared fairly.
   function buildSchedule(rng = Math.random) {
-    // Everything dropped must reach the sleigh before time runs out.
-    const lands = (t) => t + fallSeconds(t) * RULES.SLEIGH_Y <= RULES.ROUND_SECONDS - 0.3;
-    const times = [];
-    for (let t = 0.2; lands(t); t += spawnGap(t)) times.push(t);
-
-    const items = [];
-    let x = null;
-    for (let i = 0; i < times.length; i += 10) {
-      const group = times.slice(i, i + 10);
-      const coal = Math.round((group.length * coalPerTen(group[0])) / 10);
-      const kinds = shuffle(group.map((_, n) => (n < coal ? 'coal' : 'present')), rng);
-      group.forEach((t, n) => {
-        x = nextX(x, rng);
-        items.push({ t, fall: fallSeconds(t), kind: kinds[n], x });
-      });
+    let landings = [];
+    for (const stage of STAGES) {
+      let tried;
+      do {
+        const kinds = stageKinds(stage, rng);
+        tried = landings.concat(landingTimes(stage, rng).map((land, i) => ({ land, kind: kinds[i], stage })));
+      } while (!flashIsSafe(tried)); // reshuffle until the coal is spread out enough
+      landings = tried;
     }
-    return items;
+
+    let prev = null;
+    let beforePrev = null;
+    return landings.map(({ land, kind, stage }) => {
+      const x = nextX(prev, beforePrev, stage.maxStep, rng);
+      [beforePrev, prev] = [prev, x];
+      return { t: land - stage.fall * RULES.SLEIGH_Y, fall: stage.fall, kind, x };
+    });
   }
 
   const points = (kind) => (kind === 'coal' ? RULES.COAL_POINTS : RULES.PRESENT_POINTS);
@@ -71,7 +106,7 @@
   const isCaught = (kind, dx) =>
     Math.abs(dx) <= (kind === 'coal' ? RULES.COAL_REACH : RULES.PRESENT_REACH);
 
-  const api = { ...RULES, buildSchedule, applyCatch, isCaught, points };
+  const api = { ...RULES, STAGES, buildSchedule, applyCatch, isCaught, points };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Rules = api;
 })(this);

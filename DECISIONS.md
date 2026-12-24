@@ -36,7 +36,7 @@ Coal costs two presents, so dodging matters. Missing a present costs nothing. Th
 
 ## 6. Every round is equally hard (Default, 2026-12-24)
 
-Each round drops 66 presents and 30 coal, so the best possible score is always 660. Only positions and order change. Items fall faster and closer together as the clock runs down. Fall speed is set per screen height, so phone size gives no advantage.
+(Numbers replaced by decision 11.) Each round drops 66 presents and 30 coal, so the best possible score is always 660. Only positions and order change. Items fall faster and closer together as the clock runs down. Fall speed is set per screen height, so phone size gives no advantage.
 
 ## 7. The sleigh goes to the finger (Default, 2026-12-24)
 
@@ -54,4 +54,18 @@ Nothing to download or license, and the game looks the same on every phone. Emoj
 
 Catching a present plays a bright, metallic coin chime that steps up in pitch. Hitting coal plays a deep whoosh and flashes the screen red, so it is clear that coal is bad. Both sounds are made in code, like the others. Sleigh bells were tried first for presents and dropped because they sounded wrong.
 
-The flash is a single fade per coal. Coal lands about 0.4 seconds apart at the closest, so there are never more than 3 flashes in a second, the usual safety limit for players sensitive to flashing. A test checks this. It is softer when the phone is set to reduce motion.
+The flash is a single fade per coal. Coal is spread out so there are never more than 3 flashes in a second, the usual safety limit for players sensitive to flashing. A test checks this. It is softer when the phone is set to reduce motion.
+
+## 11. Three stages that get faster (Owner, 2026-12-24)
+
+| Seconds | Presents | Coal | Time to cross the screen |
+|---|---|---|---|
+| 0-20 | 22 | 10 | 2.7 s |
+| 20-40 | 33 | 15 | 2.1 s |
+| 40-60 | 44 | 20 | 1.6 s |
+
+The owner set the counts. The fall times are a default. An item counts in the stage in which it reaches the sleigh. The best possible score is now always 990.
+
+No three items in a row form a line, and items never bounce between two spots. The last stage has the widest jumps and the least regular timing.
+
+The leaderboard starts again (storage key v2), because old scores had a maximum of 660. The old scores are not deleted, only hidden.

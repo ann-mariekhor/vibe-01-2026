@@ -50,8 +50,8 @@ A call or a switch to another app pauses the round. Continue gives a new 3-2-1 c
 
 Nothing to download or license, and the game looks the same on every phone. Emoji were avoided because they differ between phones.
 
-## 10. Sleigh bells for presents, red flash for coal (Owner, 2026-12-24)
+## 10. Bright ding for presents, deep whoosh and red flash for coal (Owner, 2026-12-24)
 
-Catching a present plays sleigh bells instead of a beep, made in code like the other sounds. Hitting coal keeps its low buzz and also flashes the screen red, so it is clear that coal is bad.
+Catching a present plays one bright ding. Hitting coal plays a deep whoosh and flashes the screen red, so it is clear that coal is bad. Both sounds are made in code, like the others. Sleigh bells were tried first for presents and dropped because they sounded wrong.
 
 The flash is a single fade per coal. Coal lands about 0.4 seconds apart at the closest, so there are never more than 3 flashes in a second, the usual safety limit for players sensitive to flashing. A test checks this. It is softer when the phone is set to reduce motion.

@@ -148,19 +148,24 @@
     history.replaceState(null, '', url);
   }
 
-  function choosePerson() {
+  // Pass `carryOn` when somebody scans the code on a phone that has already joined. Then the last
+  // player is offered too, and choosing them carries on without starting the page again.
+  function choosePerson(carryOn) {
     $('people').textContent = '';
-    for (const person of phone.people.filter((p) => p.id !== phone.current)) {
+    for (const person of phone.people.filter((p) => carryOn || p.id !== phone.current)) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = person.name;
-      b.addEventListener('click', () => playAs(person.id));
+      b.textContent = carryOn ? `I’m ${person.name}` : person.name;
+      b.addEventListener('click', () => (person.id === phone.current ? carryOn() : playAs(person.id)));
       $('people').append(b);
     }
+    $('switch-text').textContent = carryOn ? 'This phone has already joined. Are you the same player, or someone new?'
+      : 'If you’re sharing devices, make sure you confirm who you’re playing as before the game starts.';
+    $('switch-back').hidden = Boolean(carryOn);
     show('switch');
   }
-  $('switch').addEventListener('click', choosePerson);
-  $('join-switch').addEventListener('click', choosePerson);
+  $('switch').addEventListener('click', () => choosePerson());
+  $('join-switch').addEventListener('click', () => choosePerson());
   $('new-person').addEventListener('click', () => playAs(`person-${Date.now()}`));
   $('switch-back').addEventListener('click', () => { show(known.me ? 'lobby' : 'join'); showLobby(); });
 
@@ -222,7 +227,13 @@
     watching = true;
     Live.stayAwake();
     const me = room.child(`players/${uid}`);
-    const watch = (path, key) => room.child(path).on('value', (s) => { known[key] = s.val(); update(); });
+    const watch = (path, key) => room.child(path).on('value', (s) => { known[key] = s.val(); update(); if (key === 'me') stillHere(); });
+    // Scanning the code again opens a second tab. Closing one of them marks the player as away,
+    // so the tab in use says they are still here.
+    const stillHere = () => {
+      if (known.me && !known.me.online && !known.offline && !document.hidden) me.child('online').set(true).catch(() => {});
+    };
+    document.addEventListener('visibilitychange', stillHere);
     db.ref('.info/connected').on('value', (s) => {
       known.offline = !s.val();
       $('offline').hidden = !known.offline;
@@ -278,6 +289,13 @@
     $('join-button').disabled = true;
     try {
       if (!await findRoom()) return;
+      if (!asked && (await room.child(`players/${uid}`).get()).exists()) {
+        // Typed the code on a phone that already joined. Open it as a scan would, to ask who it is.
+        const url = new URL(location.href);
+        url.searchParams.set('room', room.key);
+        location.href = url;
+        return;
+      }
       $('name').blur();
       await room.child(`players/${uid}`).set({ name, joinedAt: Live.now(), online: true });
       rememberPerson(room.key, name);
@@ -291,6 +309,7 @@
   });
 
   // ---------- following the host ----------
+  const isRunning = (match) => match.state === 'running' && Live.now() < match.startAt + Rules.ROUNDS[Live.typeOf(match)].seconds * 1000;
   const mySide = (match) => (match && (match.a.uid === uid ? 'a' : match.b.uid === uid ? 'b' : null));
   let starting = null; // id of the match this phone has already started
 
@@ -305,7 +324,7 @@
     if (play && (!match || match.id !== play.match.id || (match.state !== 'running' && !play.finished))) {
       play = null; // the host stopped the match
     }
-    if (side && match.state === 'running' && starting !== match.id && Live.now() < match.startAt + Rules.ROUNDS[Live.typeOf(match)].seconds * 1000) {
+    if (side && starting !== match.id && isRunning(match)) {
       starting = match.id;
       const saved = Live.now() > match.startAt ? (await room.child(`live/${match.id}/${uid}`).get()).val() : null;
       if (!(saved && saved.done)) { startRound(match, saved); return; }
@@ -350,13 +369,25 @@
     if (known.match) room.child(`players/${uid}/ready`).set(Live.readyMark(known.match)).catch(() => {});
   });
 
-  // A phone that already joined goes straight back in after a reload.
+  // True after a reload, which includes changing player. False when the code was scanned.
+  function wasReloaded() {
+    const [entry] = performance.getEntriesByType('navigation');
+    return entry ? entry.type === 'reload' : performance.navigation.type === 1; // older phones
+  }
+
+  // A phone that already joined goes straight back in after a reload, or during its own match.
+  // After a scan it asks who is playing, in case the phone was passed on.
   if (asked.length === 4) {
     try {
       const found = await openRoom(asked);
       if (found === 'old') { message('This page is out of date', 'Reload it to join.'); return; }
-      const me = found === 'ok' ? (await room.child(`players/${uid}`).get()).val() : null;
-      if (me) { rememberPerson(asked, me.name); sendPhoneId(); watchRoom(); return; }
+      if (found === 'ok') {
+        const [me, match] = (await Promise.all([room.child(`players/${uid}`).get(), room.child('match').get()])).map((s) => s.val());
+        const enter = () => { message('Connecting', 'One moment.'); sendPhoneId(); watchRoom(); };
+        if (me) rememberPerson(asked, me.name);
+        if (me && (wasReloaded() || (mySide(match) && isRunning(match)))) { enter(); return; }
+        if (phone.people.length && !wasReloaded()) { choosePerson(enter); return; }
+      }
     } catch { /* the form below reports any problem when they join */ }
   }
   show('join');

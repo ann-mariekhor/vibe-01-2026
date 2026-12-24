@@ -47,7 +47,7 @@ These values identify the project and are not passwords. The rules from step 3 d
 2. Players scan the QR code and type a nickname.
 3. In the **Lobby**, pick a team beside each name. The same list moves or removes a player. Then open **Teams** and click **Rename** on a team to give it your own name, then press Enter.
 4. In **Teams**, click **Suggest a pair** or choose two players, then **Call players**.
-   - **Sharing a phone:** tap **Someone else is playing on this phone**, then **New player**. Everyone keeps their own score. Switch to the right person before you call them. The Lobby lists who shares a phone, and marks two people on the same team.
+   - **Sharing a phone:** scan the QR code again. The phone asks who is playing: choose a name or **New player**. The button **Someone else is playing on this phone** does the same. Everyone keeps their own score. Switch to the right person before you call them. The Lobby lists who shares a phone, and marks two people on the same team.
 5. When both have tapped **I'm ready** on their phones, click **Start**.
 
 **If the TV does not work,** run everything from the laptop. Players tap **Scores** on their phones, and anyone else scans the QR code and taps **Just show me the scores**. They see team totals, all players, and the match under way every 5 seconds.

@@ -40,9 +40,9 @@
   white-space: nowrap;
 }
 
-#people { display: grid; gap: 8px; margin-bottom: 8px; }
-#people:empty { display: none; }
-#people button { background: #e3eaf5; color: var(--ink); }
+#panel-switch #people { display: grid; gap: 8px; margin-bottom: 8px; }
+#panel-switch #people:empty { display: none; }
+#panel-switch #people button { background: #e3eaf5; color: var(--ink); }
 
 .panel h3 { margin: 0 0 4px; font-size: 19px; line-height: 1.2; }
 #now { margin-bottom: 14px; padding: 12px 10px; border-radius: 14px; background: #e3eaf5; }
@@ -199,11 +199,11 @@ body.host.night { background: linear-gradient(#24406f, #6f93bd); }
 .host .joined-head p { flex: 1; margin: 0; color: var(--quiet); }
 .joined-head .primary { width: auto; min-height: 46px; padding: 0 22px; font-size: 17px; }
 #joined { display: flex; flex-direction: column; min-height: 0; }
-#people { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); grid-auto-rows: minmax(40px, 58px); align-content: start; gap: 8px; overflow-y: auto; }
-#people li { padding-right: 6px; font-size: clamp(16px, 1.1vw, 20px); }
-#people select { position: static; flex: none; width: 146px; height: auto; min-height: 34px; padding: 0 6px; opacity: 1; border: 0; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 700; }
-#people select.needed { background: #fff; color: var(--ink); border: 2px dashed #b26a00; }
-#people option { background: #fff; color: var(--ink); }
+#view-lobby #people { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); grid-auto-rows: minmax(40px, 58px); align-content: start; gap: 8px; overflow-y: auto; }
+#view-lobby #people li { padding-right: 6px; font-size: clamp(16px, 1.1vw, 20px); }
+#view-lobby #people select { position: static; flex: none; width: 146px; height: auto; min-height: 34px; padding: 0 6px; opacity: 1; border: 0; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 700; }
+#view-lobby #people select.needed { background: #fff; color: var(--ink); border: 2px dashed #b26a00; }
+#view-lobby #people option { background: #fff; color: var(--ink); }
 
 /* Laptop windows that are not very tall: tighter, so six teams of six still fit. */
 @media (max-height: 780px) {

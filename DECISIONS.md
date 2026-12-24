@@ -185,3 +185,13 @@ Defaults:
 - **Each golden present** drifts down slowly, then dives. Its first speed, the moment it dives and its last speed are random. It lands after 0.8 to 2.1 seconds, where everything else in the round takes 1.2.
 - **Still fair:** both players get the same dives, and every golden present can be caught. A perfect score stays 1500.
 - **Ready mark raised** to `golden2`, so a phone with the older round never counts as ready. `VERSION` stays at 1, so open rooms and normal rounds carry on.
+
+## 21. Scanning again asks who is playing (Owner, 2026-12-24)
+
+Owner's choice: a phone that has already joined asks "Who is playing?" when the QR code is scanned again. Before, it went straight back in as the last player.
+
+Defaults:
+
+- **No question after a reload,** or while that player's match is running, so nobody loses time.
+- **Typing the room code** on a phone that has already joined asks the same question. Before, it gave the first player's score to the new name.
+- **Two tabs:** scanning again opens a second tab. Closing one no longer shows the player as "away" while the other is in use.

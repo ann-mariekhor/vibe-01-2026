@@ -1,0 +1,263 @@
+// A player's phone in a live match: join a room, wait, get ready, play.
+(async function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const view = Engine.createView($('canvas'));
+  const SEND_EVERY = 0.08; // seconds between updates to the host's screen
+
+  // ---------- screens ----------
+  let screen = 'message'; // message, join, lobby or play
+  function show(next) {
+    screen = next;
+    for (const name of ['message', 'join', 'lobby']) $(`panel-${name}`).hidden = name !== next;
+    $('hud').hidden = next !== 'play';
+  }
+  function message(title, text) {
+    $('message-title').textContent = title;
+    $('message-text').textContent = text;
+    show('message');
+  }
+
+  function showMute() { $('mute').textContent = Sound.isMuted() ? 'Sound: off' : 'Sound: on'; }
+  $('mute').addEventListener('click', () => { Sound.unlock(); Sound.toggle(); showMute(); });
+  showMute();
+
+  // ---------- playing ----------
+  let play = null; // the round under way: { match, round, ref, unsent, second, count, finished }
+
+  function startRound(match, saved) {
+    const round = Engine.createRound(Rules.buildSchedule(Rules.seeded(match.seed)), (kind) => {
+      Engine.catchFeedback(kind);
+      $('hud-score').textContent = String(round.score);
+    });
+    round.time = (Live.now() - match.startAt) / 1000;
+    if (saved) round.restore(Live.unpackCaught(saved.c));
+    if (round.time > 0) round.skipTo(round.time);
+    play = { match, round, ref: room.child(`live/${match.id}/${uid}`), unsent: 0, second: null, count: null, finished: false };
+    $('hud-score').textContent = String(round.score);
+    $('hud-time').textContent = String(Engine.secondsLeft(round));
+    $('hud-time').classList.remove('low');
+    show('play');
+  }
+
+  function send(done) {
+    const { round, ref } = play;
+    const update = {
+      t: Math.round(round.time * 1000) / 1000, x: Math.round(round.sleigh.x), s: round.score, c: Live.packCaught(round.caught),
+    };
+    if (done) update.done = true;
+    ref.set(update).catch(() => {}); // refused only if the host has stopped the match
+  }
+
+  function tick(dt) {
+    const { round, match } = play;
+    // The clock follows the server, so both players and the big screen stay together.
+    const target = Math.min(Rules.ROUND_SECONDS, (Live.now() - match.startAt) / 1000);
+    if (round.time < 0) {
+      round.time = Math.min(target, 0);
+      round.moveSleigh(dt);
+      const count = Math.ceil(-round.time / Engine.COUNT_STEP);
+      if (count !== play.count) {
+        if (count === 0) Sound.go();
+        else if (count <= 3) Sound.tick();
+        play.count = count;
+      }
+    } else if (target - round.time > 0.6) {
+      round.skipTo(target); // the phone was locked or in another app; those items are missed
+    } else {
+      while (round.time < target) round.step(Math.min(1 / 60, target - round.time));
+    }
+    round.fadeEffects(dt);
+
+    const left = Engine.secondsLeft(round);
+    if (left !== play.second) {
+      if (play.second !== null && left <= 10 && left > 0) Sound.tick();
+      play.second = left;
+      $('hud-time').textContent = String(left);
+      $('hud-time').classList.toggle('low', left <= 10);
+    }
+
+    play.unsent += dt;
+    if (round.time >= Rules.ROUND_SECONDS) {
+      play.finished = true;
+      play.endedAt = Live.now();
+      send(true);
+      Sound.end();
+    } else if (play.unsent >= SEND_EVERY && round.time > 0) {
+      play.unsent = 0;
+      send(false);
+    }
+  }
+
+  function banner() {
+    if (play.finished) return 'Time’s up!';
+    if (play.round.time >= 0) return '';
+    const count = Math.ceil(-play.round.time / Engine.COUNT_STEP);
+    return count > 3 ? 'Get ready' : String(Math.max(1, count));
+  }
+
+  let sinceFrame = 0;
+  Engine.run((dt) => { view.snow(dt); sinceFrame += dt; }, () => {
+    if (play && !play.finished) tick(Math.max(sinceFrame, 0.001));
+    else if (play) {
+      play.round.fadeEffects(sinceFrame);
+      if (Live.now() - play.endedAt > 1800) { play = null; showLobby(); }
+    }
+    sinceFrame = 0;
+    view.draw(play && play.round, play ? banner() : '');
+  });
+  Engine.attachSteering($('canvas'), () => (play && !play.finished ? play.round : null));
+
+  // ---------- connecting ----------
+  let db;
+  let uid;
+  let room = null;
+  try {
+    ({ db, uid } = await Live.connect());
+  } catch (e) {
+    if (e.message === 'not-set-up') message('Not ready yet', 'The live game has not been set up. Ask the host.');
+    else message('Could not connect', 'Check your internet connection, then reload this page.');
+    return;
+  }
+
+  const asked = Live.cleanCode(new URLSearchParams(location.search).get('room'));
+  $('code').value = asked;
+  $('code-row').hidden = asked.length === 4;
+
+  // ---------- joining ----------
+  // Everything this phone knows about the room, kept up to date by the listeners below.
+  const known = { me: null, team: null, teams: {}, match: null, result: null, offline: false };
+  let watching = false;
+
+  function joinError(text) {
+    $('join-error').textContent = text;
+    $('join-error').hidden = !text;
+  }
+
+  async function openRoom(code) {
+    const ref = db.ref(`rooms/${code}`);
+    const [host, version] = await Promise.all([ref.child('host').get(), ref.child('version').get()]);
+    if (!host.exists()) return 'missing';
+    if (version.val() !== Live.VERSION) return 'old';
+    room = ref;
+    return 'ok';
+  }
+
+  function watchRoom() {
+    if (watching) return;
+    watching = true;
+    Live.stayAwake();
+    const me = room.child(`players/${uid}`);
+    const watch = (path, key) => room.child(path).on('value', (s) => { known[key] = s.val(); update(); });
+    db.ref('.info/connected').on('value', (s) => {
+      known.offline = !s.val();
+      $('offline').hidden = !known.offline;
+      if (s.val()) {
+        me.child('online').onDisconnect().set(false);
+        me.child('online').set(true).catch(() => {}); // refused if the host removed this player
+      }
+    });
+    watch(`players/${uid}`, 'me');
+    watch(`assign/${uid}`, 'team');
+    watch('teams', 'teams');
+    watch(`results/${uid}`, 'result');
+    watch('match', 'match');
+    room.child('host').on('value', (s) => {
+      if (!s.exists()) {
+        play = null;
+        message('The game is over', 'The host has closed the room. Thanks for playing!');
+        known.closed = true;
+      }
+    });
+  }
+
+  $('join-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    joinError('');
+    Sound.unlock();
+    const name = Scores.cleanName($('name').value);
+    if (!name) { joinError('Type your name first.'); return; }
+    $('join-button').disabled = true;
+    try {
+      if (!room) {
+        const found = await openRoom(Live.cleanCode($('code').value));
+        if (found === 'missing') {
+          $('code-row').hidden = false;
+          joinError('No game with that code. Check the big screen.');
+          return;
+        }
+        if (found === 'old') { joinError('This page is out of date. Reload it, then join again.'); return; }
+      }
+      $('name').blur();
+      await room.child(`players/${uid}`).set({ name, joinedAt: Live.now(), online: true });
+      watchRoom();
+    } catch {
+      joinError('That did not work. Check your connection and try again.');
+    } finally {
+      $('join-button').disabled = false;
+    }
+  });
+
+  // ---------- following the host ----------
+  const mySide = (match) => (match && (match.a.uid === uid ? 'a' : match.b.uid === uid ? 'b' : null));
+  let starting = null; // id of the match this phone has already started
+
+  async function update() {
+    if (known.closed) return;
+    const { me, match } = known;
+    if (!me) {
+      if (screen !== 'join' && !play) show('join');
+      return;
+    }
+    const side = mySide(match);
+    if (play && (!match || match.id !== play.match.id || (match.state !== 'running' && !play.finished))) {
+      play = null; // the host stopped the match
+    }
+    if (side && match.state === 'running' && starting !== match.id && Live.now() < match.startAt + 60000) {
+      starting = match.id;
+      const saved = Live.now() > match.startAt ? (await room.child(`live/${match.id}/${uid}`).get()).val() : null;
+      if (!(saved && saved.done)) { startRound(match, saved); return; }
+    }
+    if (!play) showLobby();
+  }
+
+  function showLobby() {
+    const { me, match, result } = known;
+    if (known.closed || !me) return;
+    const team = known.team && known.teams && known.teams[known.team];
+    $('lobby-name').textContent = `Hi ${me.name}`;
+    $('lobby-team').hidden = !team;
+    if (team) {
+      $('lobby-team').textContent = team.name;
+      $('lobby-team').style.background = Live.TEAM_COLOURS[team.colour % Live.TEAM_COLOURS.length];
+    }
+    const side = mySide(match);
+    const called = side && match.state === 'waiting';
+    const ready = called && me.ready === match.id;
+    let text = team ? 'You’re in. Keep this page open. It will tell you when it’s your turn.' : 'You’re in. The host will give you a team.';
+    if (result) text = `You scored ${result.score}. Watch the big screen for the leaderboard.`;
+    if (called) {
+      const other = match[side === 'a' ? 'b' : 'a'].name;
+      text = ready ? `You’re playing ${other}. It starts any moment.` : `You’re up, against ${other}!`;
+    }
+    $('lobby-text').textContent = text;
+    $('ready').hidden = !called || ready;
+    show('lobby');
+  }
+
+  $('ready').addEventListener('click', () => {
+    Sound.unlock(); // phones only allow sound after a tap
+    if (known.match) room.child(`players/${uid}/ready`).set(known.match.id).catch(() => {});
+  });
+
+  // A phone that already joined goes straight back in after a reload.
+  if (asked.length === 4) {
+    try {
+      const found = await openRoom(asked);
+      if (found === 'old') { message('This page is out of date', 'Reload it to join.'); return; }
+      if (found === 'ok' && (await room.child(`players/${uid}`).get()).exists()) { watchRoom(); return; }
+    } catch { /* the form below reports any problem when they join */ }
+  }
+  show('join');
+})();

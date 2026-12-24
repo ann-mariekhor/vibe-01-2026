@@ -91,3 +91,23 @@ The owner set the counts and points, and asked for snowflakes to float down more
 Defaults: the fall times, a gentle side-to-side sway, and one snowflake in each part of a stage so they are spread out. The last of the ten still ends the round (decision 12). Snowflakes are drawn behind other items so they never hide coal.
 
 The leaderboard starts again (storage key v4).
+
+## 14. Live 1v1 with a host screen (Owner, 2026-12-24)
+
+Owner's choices:
+
+- Two players at a time, each on their own phone and seeing only their own game. The host's laptop, cast to a TV, shows both.
+- The host assigns every player to a team. About 20-30 players in 4-5 teams.
+- Both players get exactly the same falling items.
+- A player's latest score counts. A team's score is the total of its players' latest scores.
+- Firebase stores the live data, and all of it is deleted after the event.
+
+Defaults:
+
+- **Phones send very little.** Both devices build the same round from a shared seed. A phone sends its sleigh position, score and catches about 12 times a second, and the laptop redraws the game about a third of a second behind.
+- **The clock never pauses in a live match.** A phone that was locked or reloaded rejoins at the current second with its score, and misses what fell meanwhile.
+- **Lost phones.** If a phone sends nothing for 10 seconds after time runs out, its last known score counts and the host sees a note. The host can replay the match.
+- **What is stored:** nicknames, teams, scores and which device joined. No accounts, emails or phone numbers.
+- **Who can write what** is enforced by `database.rules.json`: players can change only their own name and their own live game, and only the host's laptop sets teams, matches and results. A determined player could still send a false score for their own game.
+
+This replaces the "to decide" list in decision 3 for the live event. The one-phone game keeps its own leaderboard on each phone.

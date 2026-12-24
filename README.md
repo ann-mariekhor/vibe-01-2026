@@ -14,6 +14,10 @@ Once GitHub Pages is on: https://ann-mariekhor.github.io/vibe-01-2026/
 
 On a computer, open `index.html` in a browser. Steer with the mouse or the arrow keys.
 
+## Live 1v1
+
+Two players compete on their own phones with the same falling items, while the host's laptop or TV shows both games side by side. The host assigns teams, and the leaderboard ranks players and teams. [SETUP-LIVE.md](SETUP-LIVE.md) has the setup and how to run it.
+
 ## Develop
 
 There is nothing to install or build. Run the tests with Node 22 or later:

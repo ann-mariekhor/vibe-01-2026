@@ -1,0 +1,155 @@
+/* Extra styles for the live pages. style.css holds the shared look. */
+
+/* ---------- players' phones (join.html) ---------- */
+.field {
+  width: 100%;
+  min-height: 52px;
+  margin: 6px 0 12px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 18px; /* 16px or larger stops iPhone Safari zooming in */
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid #8794ac;
+  border-radius: 14px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#code { text-transform: uppercase; letter-spacing: .25em; font-weight: 800; text-align: center; }
+#join-form label { font-weight: 700; }
+.panel .error { color: var(--berry-dark); font-weight: 700; margin-bottom: 12px; }
+.team-pill {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+}
+#offline {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--berry-dark);
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- the host's laptop and the TV (host.html) ---------- */
+body.host {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(#24406f, #6f93bd);
+  touch-action: auto;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+.host .card { background: var(--snow); border-radius: 18px; padding: 16px; min-width: 0; }
+.host h1, .host h2 { margin: 0 0 10px; line-height: 1.15; }
+.host h2 { font-size: 20px; }
+.host p { margin: 0 0 10px; }
+.host button:disabled { opacity: .45; cursor: default; }
+.host .start { margin: auto; max-width: 440px; padding: 32px; text-align: center; }
+.host .start h1 { color: var(--berry); font-size: 40px; }
+
+#bar { display: flex; align-items: center; gap: 18px; padding: 10px 18px; color: var(--snow); font-size: 18px; }
+#bar nav { display: flex; gap: 6px; flex: 1; }
+#bar button { padding: 0 16px; min-height: 42px; background: none; color: inherit; }
+#bar button:hover { background: rgb(20 35 65 / .3); }
+#bar button[aria-current="true"] { background: var(--snow); color: var(--ink); }
+#bar-code { font-weight: 800; }
+
+.view { flex: 1; min-height: 0; display: grid; gap: 14px; padding: 4px 18px 18px; }
+
+#view-lobby { grid-template-columns: 230px minmax(0, 1fr) 250px; }
+.join-card { text-align: center; overflow-y: auto; }
+#qr svg { display: block; width: 100%; height: auto; }
+#join-url { overflow-wrap: anywhere; font-size: 14px; }
+.code { font-size: 30px; letter-spacing: .12em; }
+.next-card { overflow-y: auto; }
+.next-card label { display: block; font-weight: 700; margin-bottom: 4px; }
+.host select {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid #8794ac;
+  border-radius: 10px;
+  min-height: 34px;
+}
+.next-card select { width: 100%; min-height: 46px; margin-bottom: 12px; padding: 0 8px; }
+.host hr { border: 0; border-top: 1px solid #d8d3ca; margin: 14px 0 6px; }
+.host .danger { color: var(--berry-dark); }
+
+#teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  align-content: start;
+  gap: 14px;
+  overflow-y: auto;
+}
+.team ul { list-style: none; margin: 0; padding: 0; }
+.team li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.team li .who { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team li select { width: 92px; font-size: 14px; }
+.team li.away .who { color: var(--quiet); font-weight: 400; }
+.host .note { color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
+.team-name {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+}
+.small { min-height: 34px; padding: 0 8px; background: none; color: var(--quiet); font-size: 14px; border-radius: 8px; }
+.small:hover { background: rgb(29 43 69 / .08); color: var(--ink); }
+
+#view-match { grid-template-columns: minmax(0, 1fr) 240px minmax(0, 1fr); color: var(--snow); }
+.side { display: flex; flex-direction: column; min-height: 0; align-items: center; gap: 10px; }
+.side header { display: flex; align-items: center; gap: 12px; max-width: 100%; }
+.side .who { font-size: clamp(22px, 2.4vw, 40px); font-weight: 800; white-space: nowrap; }
+.side .points { font-size: clamp(34px, 3.8vw, 64px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; min-width: 2.4em; text-align: right; }
+.side .screen { position: relative; flex: 1; min-height: 0; aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; }
+.side .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.side.won .screen { outline: 6px solid #ffd76a; }
+.side .status {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 88%;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: var(--snow);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+}
+.side .status.yes { background: #1f7a54; color: #fff; }
+.middle { align-self: center; text-align: center; }
+#match-time { font-size: clamp(64px, 8vw, 130px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+#match-text { min-height: 3em; font-size: 22px; font-weight: 700; text-wrap: balance; }
+.middle .secondary { color: var(--snow); }
+.middle .secondary:hover { background: rgb(20 35 65 / .3); }
+#no-match { grid-column: 1 / -1; margin: auto; padding: 24px 32px; color: var(--ink); }
+
+#view-board { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+#view-board .card { overflow-y: auto; }
+#view-board ol { list-style: none; margin: 0; padding: 0; }
+#view-board li { display: flex; align-items: center; gap: 12px; padding: 6px 4px; break-inside: avoid; font-variant-numeric: tabular-nums; }
+#view-board .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#view-board .rank { width: 1.6em; text-align: right; color: var(--quiet); }
+#view-board .pts { font-weight: 800; }
+#view-board .mark { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+#team-board { font-size: clamp(20px, 1.9vw, 32px); }
+#team-board .mark { width: 22px; height: 22px; }
+#player-board { font-size: clamp(16px, 1.3vw, 22px); columns: 2; column-gap: 28px; }

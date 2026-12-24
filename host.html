@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Host: Catch the presents</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="live.css">
+</head>
+<body class="host">
+  <header id="bar" hidden>
+    <strong>Catch the presents</strong>
+    <nav>
+      <button type="button" data-view="lobby">Players</button>
+      <button type="button" data-view="match">Match</button>
+      <button type="button" data-view="board">Leaderboard</button>
+    </nav>
+    <span id="bar-code"></span>
+    <button id="full" type="button">Full screen</button>
+  </header>
+  <p id="offline" role="status" hidden>No connection. Trying again.</p>
+
+  <section id="view-start" class="card start">
+    <h1>Catch the presents</h1>
+    <p id="start-text">Connecting.</p>
+    <button id="open-room" class="primary" type="button" hidden>Open a room</button>
+  </section>
+
+  <section id="view-lobby" class="view" hidden>
+    <div class="card join-card">
+      <h2>Scan to join</h2>
+      <div id="qr"></div>
+      <p>or open<br><b id="join-url"></b></p>
+      <p>Code <b id="join-code" class="code"></b></p>
+      <p id="joined"></p>
+    </div>
+    <div id="teams"></div>
+    <div class="card next-card">
+      <h2>Next match</h2>
+      <label for="pick-a">Player 1</label>
+      <select id="pick-a"></select>
+      <label for="pick-b">Player 2</label>
+      <select id="pick-b"></select>
+      <button id="suggest" class="secondary" type="button">Suggest a pair</button>
+      <button id="call" class="primary" type="button">Call players</button>
+      <p id="next-note" role="status"></p>
+      <hr>
+      <button id="add-team" class="secondary" type="button">Add a team</button>
+      <button id="clear-results" class="secondary" type="button">Clear all scores</button>
+      <button id="end-room" class="secondary danger" type="button">End and delete everything</button>
+    </div>
+  </section>
+
+  <section id="view-match" class="view" hidden>
+    <div class="side" id="side-a">
+      <header><span class="who"></span><span class="team-pill"></span><output class="points">0</output></header>
+      <div class="screen"><canvas aria-label="Player 1's game"></canvas><p class="status"></p></div>
+    </div>
+    <div class="middle">
+      <p class="label">Time</p>
+      <p id="match-time">60</p>
+      <p id="match-text" role="status"></p>
+      <button id="start" class="primary" type="button">Start</button>
+      <button id="next-match" class="primary" type="button">Next match</button>
+      <button id="see-board" class="secondary" type="button">Leaderboard</button>
+      <button id="again" class="secondary" type="button">Same players again</button>
+      <button id="stop" class="secondary" type="button">Cancel match</button>
+    </div>
+    <div class="side" id="side-b">
+      <header><span class="who"></span><span class="team-pill"></span><output class="points">0</output></header>
+      <div class="screen"><canvas aria-label="Player 2's game"></canvas><p class="status"></p></div>
+    </div>
+    <p id="no-match" class="card">No match yet. Pick two players under Players.</p>
+  </section>
+
+  <section id="view-board" class="view" hidden>
+    <div class="card"><h2>Teams</h2><ol id="team-board"></ol></div>
+    <div class="card"><h2>Players</h2><ol id="player-board"></ol></div>
+  </section>
+
+  <script src="vendor/firebase-app-compat.js"></script>
+  <script src="vendor/firebase-auth-compat.js"></script>
+  <script src="vendor/firebase-database-compat.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/scores.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/standings.js"></script>
+  <script src="js/live.js"></script>
+  <script src="js/host.js"></script>
+</body>
+</html>

@@ -2,10 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Rules = require('../js/rules.js');
 
-function seeded(seed) {
-  let s = seed;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
-}
+const { seeded } = Rules;
 const rounds = Array.from({ length: 1000 }, (_, i) => Rules.buildSchedule(seeded(i + 1)));
 
 const landsAt = (item) => item.t + item.fall * Rules.SLEIGH_Y;
@@ -94,4 +91,9 @@ test('coal never lands more than 3 times in a second, so the red flash stays saf
     const lands = r.filter((i) => i.kind === 'coal').map(landsAt);
     lands.forEach((t, i) => { if (i >= 3) assert.ok(t - lands[i - 3] > 1); });
   }
+});
+
+test('the same seed always gives the same round', () => {
+  assert.deepEqual(Rules.buildSchedule(seeded(42)), Rules.buildSchedule(seeded(42)));
+  assert.notDeepEqual(Rules.buildSchedule(seeded(42)), Rules.buildSchedule(seeded(43)));
 });

@@ -28,6 +28,12 @@
     { from: 40, to: 60, presents: 40, coal: 20, snowflakes: 6, batches: 10, fall: 1.6, float: 3.2, maxStep: 290, uneven: 0.16 },
   ];
 
+  // Random numbers that repeat for the same seed, so two phones can build the same round.
+  function seeded(seed) {
+    let s = seed;
+    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  }
+
   function shuffle(list, rng) {
     for (let i = list.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
@@ -131,7 +137,7 @@
   const isCaught = (kind, dx) =>
     Math.abs(dx) <= (kind === 'coal' ? RULES.COAL_REACH : RULES.PRESENT_REACH);
 
-  const api = { ...RULES, STAGES, buildSchedule, xAt, applyCatch, isCaught };
+  const api = { ...RULES, STAGES, seeded, buildSchedule, xAt, applyCatch, isCaught };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Rules = api;
 })(this);

@@ -52,7 +52,7 @@ These values identify the project and are not passwords. The rules from step 3 d
 
 **If the TV does not work,** run everything from the laptop. Players tap **Scores** on their phones, and anyone else scans the QR code and taps **Just show me the scores**. They see team totals, all players, and the match under way every 5 seconds.
 
-**If teams tie at the end,** the Leaderboard shows **Play a Golden Round**. Click it, choose one champion from each tied team, then call and start them as usual. It settles the tie without changing any scores. If a phone never shows as ready, reload the page on it.
+**If teams tie at the end,** the Leaderboard shows **Play a Golden Round**. Click it, choose one champion from each tied team, then call and start them as usual. It settles the tie without changing any scores. Golden presents dive at random, the same for both players. If a phone never shows as ready, reload the page on it.
 
 Use the same browser on the laptop all evening. The room belongs to it, and it finds the room again after a reload.
 

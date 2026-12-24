@@ -34,6 +34,15 @@
     { from: 0, to: 30, presents: 30, golden: 20, coal: 40, snowflakes: 4, batches: 10, fall: 1.6, float: 3.2, maxStep: 290, uneven: 0.16 },
   ];
 
+  // Golden presents drift down, then dive. Each one gets its own mix, between these limits, so
+  // nobody can tell when it will land. Speeds are in screen heights a second. Everything else in
+  // a Golden Round falls at 0.625.
+  const RUSH = {
+    slow: [0.3, 0.6],  // speed at the start
+    dive: [0.1, 0.5],  // how far down the screen it starts to speed up
+    fast: [0.9, 1.5],  // speed when it reaches the sleigh
+  };
+
   // finaleAt: a snowflake is the last item, landing at this second.
   const ROUNDS = {
     normal: { seconds: RULES.ROUND_SECONDS, finaleAt: RULES.FINALE_AT, stages: STAGES },
@@ -106,6 +115,14 @@
     return coal.every((item, i) => i < 3 || item.land - coal[i - 3].land > 1.05);
   }
 
+  // How one golden present falls. `seconds` is how long it takes to reach the sleigh.
+  function randomRush(rng) {
+    const between = ([low, high]) => low + rng() * (high - low);
+    const rush = { slow: between(RUSH.slow), dive: between(RUSH.dive), fast: between(RUSH.fast) };
+    const seconds = rush.dive / rush.slow + (RULES.SLEIGH_Y - rush.dive) / ((rush.slow + rush.fast) / 2);
+    return { rush, seconds };
+  }
+
   // The full list of falling items for one round, in the order they appear. Positions and order
   // are random, but the number of each kind is the same every round, so scores can be compared
   // fairly: 100 presents and 10 snowflakes make a perfect score of 1500.
@@ -136,10 +153,26 @@
       // need to land away from the item before.
       const x = nextX(prev, floats ? null : beforePrev, stage.maxStep, margin, rng);
       [beforePrev, prev] = [prev, x];
+      if (kind === 'golden') {
+        let { rush, seconds } = randomRush(rng);
+        while (seconds > land) ({ rush, seconds } = randomRush(rng)); // it cannot set off before the round starts
+        return { t: land - seconds, fall: seconds / RULES.SLEIGH_Y, kind, x, rush };
+      }
       return { t: land - fall * RULES.SLEIGH_Y, fall, kind, x };
     });
-    // Snowflakes set off earlier than the items they land between.
+    // Snowflakes and golden presents do not set off in the order they land.
     return items.sort((a, b) => a.t - b.t);
+  }
+
+  // How far down the screen an item is: 0 at the top, 1 at the bottom.
+  function crossedAt(item, time) {
+    const gone = time - item.t;
+    if (!item.rush) return gone / item.fall;
+    const { slow, dive, fast } = item.rush;
+    const diving = gone - dive / slow;
+    if (diving <= 0) return gone * slow;
+    const push = (fast * fast - slow * slow) / (2 * (RULES.SLEIGH_Y - dive)); // steady acceleration
+    return dive + slow * diving + (push * diving * diving) / 2;
   }
 
   // Where an item is from side to side. `crossed` is how far down the screen it is, 0 to 1.
@@ -152,7 +185,7 @@
   const isCaught = (kind, dx) =>
     Math.abs(dx) <= (kind === 'coal' ? RULES.COAL_REACH : RULES.PRESENT_REACH);
 
-  const api = { ...RULES, STAGES, ROUNDS, seeded, buildSchedule, xAt, applyCatch, isCaught };
+  const api = { ...RULES, STAGES, ROUNDS, RUSH, seeded, buildSchedule, crossedAt, xAt, applyCatch, isCaught };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Rules = api;
 })(this);

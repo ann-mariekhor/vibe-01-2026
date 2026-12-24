@@ -334,7 +334,7 @@
     const other = side && match[side === 'a' ? 'b' : 'a'];
     if (called) {
       text = ready ? `You’re playing ${other.name}. It starts any moment.` : `You’re up, against ${other.name}!`;
-      if (golden) text += ' Golden Round: 30 seconds, top speed. Golden presents are worth 50, and there’s a lot more coal!';
+      if (golden) text += ' Golden Round: 30 seconds, top speed. Golden presents are worth 50 and dive when you least expect it. Watch out, there’s a lot more coal!';
     } else if (golden && match.state === 'finished') {
       const [mine, theirs] = [match[side].score || 0, other.score || 0];
       text = mine === theirs ? `The Golden Round is a draw, ${mine} each. Stay ready to play it again!`

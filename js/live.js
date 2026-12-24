@@ -48,9 +48,10 @@
   const unpackCaught = (text) => (text ? text.split(',').map(Number) : []);
 
   // Golden Rounds need their own ready mark. A phone with an older copy of the page sends the
-  // plain id, never counts as ready, and so cannot start a round it does not know.
+  // plain id, never counts as ready, and so cannot start a round it does not know. Raise the number
+  // whenever the Golden Round changes: 2 is the one with diving golden presents.
   const typeOf = (match) => (match && match.type === 'golden' ? 'golden' : 'normal');
-  const readyMark = (match) => (typeOf(match) === 'golden' ? `golden:${match.id}` : match.id);
+  const readyMark = (match) => (typeOf(match) === 'golden' ? `golden2:${match.id}` : match.id);
 
   root.Live = {
     VERSION, connect, randomCode, stayAwake, packCaught, unpackCaught, typeOf, readyMark, emulator,

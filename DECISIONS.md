@@ -175,3 +175,13 @@ Defaults:
 - **Options menu:** **Add a team**, **Clear all scores** and **End and delete everything** moved here. They are harder to click by mistake.
 - **Rename** stays visible until a team has its own name, then appears when the mouse is over the team.
 - **Size:** 30 players and six teams of six fit without scrolling from 1366 x 680 up. The match keeps its night sky.
+
+## 20. Golden presents dive (Owner, 2026-12-24)
+
+Owner's choice: golden presents were too predictable, so they speed up at random.
+
+Defaults:
+
+- **Each golden present** drifts down slowly, then dives. Its first speed, the moment it dives and its last speed are random. It lands after 0.8 to 2.1 seconds, where everything else in the round takes 1.2.
+- **Still fair:** both players get the same dives, and every golden present can be caught. A perfect score stays 1500.
+- **Ready mark raised** to `golden2`, so a phone with the older round never counts as ready. `VERSION` stays at 1, so open rooms and normal rounds carry on.

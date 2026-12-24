@@ -25,7 +25,7 @@
   });
 
   const falling = (plan, index) => ({ ...plan, index, spin: index % 2 ? 1 : -1 });
-  const crossedAt = (item, time) => (time - item.t) / item.fall;
+  const { crossedAt } = Rules;
   const secondsLeft = (round) => Math.max(0, Math.ceil(round.seconds - Math.max(0, round.time)));
 
   // Adds one catch to the score, with its popup and flash.

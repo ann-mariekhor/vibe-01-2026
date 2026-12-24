@@ -120,3 +120,32 @@ test('Golden Rounds keep items on screen, apart from each other, and the red fla
     coal.forEach((t, i) => { if (i >= 3) assert.ok(t - coal[i - 3] > 1); });
   }
 });
+
+test('golden presents dive at random, land on time and can still be caught', () => {
+  const step = 1 / 60;
+  const seen = [];
+  for (const r of goldenRounds.slice(0, 200)) {
+    for (const item of r.filter((i) => i.kind === 'golden')) {
+      const at = (t) => Rules.crossedAt(item, t);
+      assert.ok(Math.abs(at(item.t)) < 1e-9);
+      assert.ok(Math.abs(at(landsAt(item)) - Rules.SLEIGH_Y) < 1e-9);
+      let before = 0; // speed never drops
+      for (let t = item.t; t < landsAt(item); t += step) {
+        const moved = at(t + step) - at(t);
+        assert.ok(moved >= before - 1e-9);
+        before = moved;
+      }
+      // The sleigh can touch it for longer than one step of the game, so it cannot slip through.
+      assert.ok(at(landsAt(item) + step) < Rules.SLEIGH_Y + 0.045);
+      const seconds = landsAt(item) - item.t;
+      assert.ok(seconds > 0.75 && seconds < 2.2);
+      seen.push(seconds);
+    }
+  }
+  assert.ok(Math.max(...seen) - Math.min(...seen) > 1); // really different from each other
+});
+
+test('only golden presents dive', () => {
+  for (const r of goldenRounds) assert.ok(r.every((i) => Boolean(i.rush) === (i.kind === 'golden')));
+  for (let s = 1; s <= 100; s++) assert.ok(Rules.buildSchedule(seeded(s)).every((i) => !i.rush));
+});

@@ -30,19 +30,28 @@
     return out.map((v, i) => (v / peak) * Math.min(1, (out.length - 1 - i) / fade));
   }
 
-  // One strike of a small bell: a clear main tone, plus quieter high tones that die away
-  // quickly and give the bright "d" at the start.
+  // A coin chime: a very short first note, then a higher one that rings out. The quiet high
+  // tones are slightly out of step with the main one, which makes it sound like metal.
   function ding(rate) {
-    const TONES = [
-      { pitch: 1760, level: 1, ring: 0.17 },
-      { pitch: 3520, level: 0.28, ring: 0.09 },
-      { pitch: 5280, level: 0.14, ring: 0.04 },
+    const NOTES = [
+      { start: 0, pitch: 1568, level: 0.55, ring: 0.05 },
+      { start: 0.07, pitch: 2349, level: 1, ring: 0.23 },
     ];
-    const out = new Float32Array(Math.round(rate * 0.7));
-    for (let i = 0; i < out.length; i++) {
-      const t = i / rate;
-      for (const { pitch, level, ring } of TONES) {
-        out[i] += level * Math.min(1, t / 0.002) * Math.exp(-t / ring) * Math.sin(2 * Math.PI * pitch * t);
+    const TONES = [
+      { times: 1, level: 1, ring: 1 },
+      { times: 2.76, level: 0.2, ring: 0.45 },
+      { times: 5.4, level: 0.07, ring: 0.2 },
+    ];
+    const out = new Float32Array(Math.round(rate * 0.95));
+    for (const note of NOTES) {
+      const first = Math.round(note.start * rate);
+      for (let i = first; i < out.length; i++) {
+        const t = (i - first) / rate;
+        for (const tone of TONES) {
+          out[i] += note.level * tone.level * Math.min(1, t / 0.002)
+            * Math.exp(-t / (note.ring * tone.ring))
+            * Math.sin(2 * Math.PI * note.pitch * tone.times * t);
+        }
       }
     }
     return finish(out, rate);
@@ -51,7 +60,7 @@
   // Rushing air that drops in pitch, with a low falling tone under it for weight. The air
   // matters: phone speakers barely play very low tones, so a low tone alone would be lost.
   function whoosh(rate) {
-    const out = new Float32Array(Math.round(rate * 0.55));
+    const out = new Float32Array(Math.round(rate * 0.65));
     let seed = 11;
     const noise = () => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1; };
     let low = 0;
@@ -59,12 +68,12 @@
     let phase = 0;
     for (let i = 0; i < out.length; i++) {
       const t = i / rate;
-      const swell = Math.min(1, t / 0.07) * Math.exp(-Math.max(0, t - 0.07) / 0.14);
+      const swell = Math.min(1, t / 0.07) * Math.exp(-Math.max(0, t - 0.07) / 0.17);
       // Filter that removes the hiss above one pitch, sliding from 750 down to 170.
-      const f = 2 * Math.sin((Math.PI * (170 + 580 * Math.exp(-t / 0.16))) / rate);
+      const f = 2 * Math.sin((Math.PI * (170 + 580 * Math.exp(-t / 0.19))) / rate);
       low += f * band;
       band += f * (noise() - low - 0.7 * band);
-      phase += (2 * Math.PI * (65 + 95 * Math.exp(-t / 0.12))) / rate;
+      phase += (2 * Math.PI * (65 + 95 * Math.exp(-t / 0.14))) / rate;
       out[i] = swell * (low + 0.12 * Math.sin(phase));
     }
     return finish(out, rate);

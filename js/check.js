@@ -9,6 +9,6 @@
   }
   if (ok) return;
   document.getElementById('stage').innerHTML =
-    '<section class="panel" id="too-old"><h2>This phone is too old for the game</h2>' +
-    '<p>Please borrow another phone. Updating this one in its settings may also help.</p></section>';
+    '<section class="panel" id="too-old"><h2>This phone is not compatible with this game</h2>' +
+    '<p>Please speak with Ann-Marie or Rodney about your next steps.</p></section>';
 })();

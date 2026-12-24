@@ -64,8 +64,14 @@ The flash is a single fade per coal. Coal is spread out so there are never more 
 | 20-40 | 33 | 15 | 2.1 s |
 | 40-60 | 44 | 20 | 1.6 s |
 
-The owner set the counts. The fall times are a default. An item counts in the stage in which it reaches the sleigh. The best possible score is now always 990.
+The owner set the counts. The fall times are a default. An item counts in the stage in which it reaches the sleigh. The best possible score is now always 990 (1000 since decision 12).
 
 No three items in a row form a line, and items never bounce between two spots. The last stage has the widest jumps and the least regular timing.
 
 The leaderboard starts again (storage key v2), because old scores had a maximum of 660. The old scores are not deleted, only hidden.
+
+## 12. A snowflake to finish, for a perfect 1000 (Owner, 2026-12-24)
+
+One snowflake worth +10 falls as the last item of every round and reaches the sleigh half a second before time runs out. 99 presents plus the snowflake make 1000.
+
+It lands on its own, about half a second after the last present or coal. The leaderboard starts again (storage key v3), because the best possible score changed.

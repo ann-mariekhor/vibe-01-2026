@@ -59,6 +59,7 @@
       score: 0,
       presents: 0,
       coal: 0,
+      snowflake: false,
       countdown: 0,
       shake: 0,
       flash: 0,
@@ -90,7 +91,8 @@
       Sound.coal();
       if (navigator.vibrate) navigator.vibrate(80); // Android only; iPhones ignore it
     } else {
-      round.presents++;
+      if (item.kind === 'snowflake') round.snowflake = true;
+      else round.presents++;
       Sound.present();
     }
     const change = round.score - before;
@@ -209,8 +211,7 @@
       ctx.save();
       ctx.translate(item.x, crossed * H - 20);
       ctx.rotate(item.spin * Math.sin(crossed * 7) * 0.22);
-      if (item.kind === 'coal') Art.coal(ctx);
-      else Art.present(ctx, item.colour);
+      Art[item.kind](ctx, item.colour); // present, coal or snowflake
       ctx.restore();
     }
 
@@ -252,7 +253,11 @@
   async function finish() {
     setState('over');
     $('final-score').textContent = String(round.score);
-    $('final-detail').textContent = `Presents caught: ${round.presents}. Coal hit: ${round.coal}.`;
+    $('final-detail').textContent = [
+      `Presents caught: ${round.presents}.`,
+      `Coal hit: ${round.coal}.`,
+      `Snowflake: ${round.snowflake ? 'caught' : 'missed'}.`,
+    ].map((part) => part.replaceAll(' ', '\u00a0')).join(' '); // lines only break between the parts
     const { score } = round;
     if (!(await store.qualifies(score))) {
       showScores(null, `You scored ${score}. ${score > 0 ? 'Not in the top 10 this time.' : 'Catch a present to get on the board.'}`);
@@ -367,7 +372,7 @@
   for (const icon of document.querySelectorAll('.key-icon')) {
     const c = icon.getContext('2d');
     c.translate(48, 50);
-    c.scale(2, 2);
+    c.scale(1.75, 1.75);
     Art[icon.dataset.kind](c);
   }
 

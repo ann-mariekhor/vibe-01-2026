@@ -4,13 +4,13 @@
 
   const RULES = {
     ROUND_SECONDS: 60,
-    PRESENT_POINTS: 10,
-    COAL_POINTS: -20,
+    POINTS: { present: 10, coal: -20, snowflake: 10 },
     FIELD_WIDTH: 400,     // game units; the drawing scales these to the screen
     EDGE_MARGIN: 34,
     SLEIGH_Y: 0.76,       // fraction of the screen height
-    PRESENT_REACH: 48,    // half-width in which the sleigh catches a present
+    PRESENT_REACH: 48,    // half-width in which the sleigh catches a present or the snowflake
     COAL_REACH: 36,       // smaller, so near misses with coal are forgiven
+    SNOWFLAKE_AT: 59.5,   // the one snowflake is the last item, landing at this second
     MIN_STEP: 70,         // smallest sideways gap between one item and the next
   };
 
@@ -55,9 +55,9 @@
   // When each item of a stage reaches the sleigh.
   function landingTimes(stage, rng) {
     const count = stage.presents + stage.coal;
-    // The first item needs time to fall, and the last must land before the clock hits zero.
+    // The first item needs time to fall, and the last must leave room for the snowflake.
     const from = Math.max(stage.from, stage.fall * RULES.SLEIGH_Y + 0.1);
-    const to = Math.min(stage.to, RULES.ROUND_SECONDS - 0.2);
+    const to = Math.min(stage.to, RULES.SNOWFLAKE_AT - 0.4);
     const gap = (to - from) / count;
     return Array.from({ length: count }, (_, i) =>
       from + (i + 0.5 + (rng() * 2 - 1) * stage.uneven) * gap);
@@ -81,6 +81,7 @@
 
   // The full list of falling items for one round. Positions and order are random, but the
   // number of presents and coal is the same every round, so scores can be compared fairly.
+  // 99 presents and the snowflake make a perfect score of 1000.
   function buildSchedule(rng = Math.random) {
     let landings = [];
     for (const stage of STAGES) {
@@ -91,6 +92,7 @@
       } while (!flashIsSafe(tried)); // reshuffle until the coal is spread out enough
       landings = tried;
     }
+    landings.push({ land: RULES.SNOWFLAKE_AT, kind: 'snowflake', stage: STAGES.at(-1) });
 
     let prev = null;
     let beforePrev = null;
@@ -101,12 +103,11 @@
     });
   }
 
-  const points = (kind) => (kind === 'coal' ? RULES.COAL_POINTS : RULES.PRESENT_POINTS);
-  const applyCatch = (score, kind) => Math.max(0, score + points(kind));
+  const applyCatch = (score, kind) => Math.max(0, score + RULES.POINTS[kind]);
   const isCaught = (kind, dx) =>
     Math.abs(dx) <= (kind === 'coal' ? RULES.COAL_REACH : RULES.PRESENT_REACH);
 
-  const api = { ...RULES, STAGES, buildSchedule, applyCatch, isCaught, points };
+  const api = { ...RULES, STAGES, buildSchedule, applyCatch, isCaught };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Rules = api;
 })(this);

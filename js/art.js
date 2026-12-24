@@ -62,6 +62,26 @@
     c.beginPath(); c.moveTo(5, -2); c.lineTo(14, -2); c.lineTo(10, 9); c.lineTo(1, 7); c.closePath(); c.fill();
   }
 
+  // Bigger than the background snow, with a dark edge so it shows against the pale horizon.
+  function snowflake(c) {
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    for (const [colour, width] of [['#1f5fa8', 9], ['#eafaff', 4]]) {
+      c.strokeStyle = colour;
+      c.lineWidth = width;
+      c.beginPath();
+      for (let arm = 0; arm < 6; arm++) {
+        const point = (along, side) => {
+          const a = (arm * Math.PI) / 3;
+          return [along * Math.sin(a) + side * Math.cos(a), -along * Math.cos(a) + side * Math.sin(a)];
+        };
+        c.moveTo(0, 0); c.lineTo(...point(22, 0));
+        c.moveTo(...point(18, -7)); c.lineTo(...point(12, 0)); c.lineTo(...point(18, 7));
+      }
+      c.stroke();
+    }
+  }
+
   // Origin is the top edge of the sleigh, where items land.
   function sleigh(c) {
     c.lineCap = 'round';
@@ -158,5 +178,5 @@
     c.lineTo(w, h); c.lineTo(0, h); c.fill();
   }
 
-  root.Art = { present, coal, sleigh, background, circle, PRESENT_COLOURS };
+  root.Art = { present, coal, snowflake, sleigh, background, circle, PRESENT_COLOURS };
 })(this);

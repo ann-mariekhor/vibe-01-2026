@@ -5,9 +5,9 @@
 (function (root) {
   'use strict';
 
-  // v2: the round became harder and the best possible score rose from 660 to 990, so scores
-  // from v1 are not comparable. They stay on the phone under the old key but are not shown.
-  const KEY = 'catch-the-presents.scores.v2';
+  // The version goes up when old scores stop being comparable. Best possible score: v1 660,
+  // v2 990, v3 1000. Old scores stay on the phone under the old key but are not shown.
+  const KEY = 'catch-the-presents.scores.v3';
   const LIMIT = 10;
   const NAME_MAX = 12;
 

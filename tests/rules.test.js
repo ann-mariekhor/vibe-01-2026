@@ -10,10 +10,25 @@ const rounds = Array.from({ length: 300 }, (_, i) => Rules.buildSchedule(seeded(
 
 const landsAt = (item) => item.t + item.fall * Rules.SLEIGH_Y;
 
+test('one snowflake ends every round, in the last 5 seconds', () => {
+  for (const r of rounds) {
+    assert.equal(r.filter((i) => i.kind === 'snowflake').length, 1);
+    assert.equal(r.at(-1).kind, 'snowflake');
+    assert.ok(landsAt(r.at(-1)) > Rules.ROUND_SECONDS - 5);
+    assert.ok(landsAt(r.at(-1)) - landsAt(r.at(-2)) > 0.4);
+  }
+});
+
+test('a perfect score is 1000', () => {
+  for (const r of rounds) {
+    assert.equal(r.filter((i) => i.kind !== 'coal').reduce((s, i) => Rules.applyCatch(s, i.kind), 0), 1000);
+  }
+});
+
 test('every round has 22/10, 33/15 and 44/20 presents and coal in its three stages', () => {
   for (const r of rounds) {
     const counts = [[0, 0], [0, 0], [0, 0]];
-    for (const item of r) counts[Math.floor(landsAt(item) / 20)][item.kind === 'coal' ? 1 : 0]++;
+    for (const item of r.filter((i) => i.kind !== 'snowflake')) counts[Math.floor(landsAt(item) / 20)][item.kind === 'coal' ? 1 : 0]++;
     assert.deepEqual(counts, [[22, 10], [33, 15], [44, 20]]);
   }
 });

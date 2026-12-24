@@ -61,6 +61,7 @@
       coal: 0,
       countdown: 0,
       shake: 0,
+      flash: 0,
       ending: 0,
       shownSecond: Rules.ROUND_SECONDS,
     };
@@ -71,6 +72,7 @@
     startCountdown();
   }
 
+  const FLASH_SECONDS = 0.35;
   const COUNT_STEP = 0.7;
   function startCountdown() {
     round.countdown = 3 * COUNT_STEP;
@@ -84,6 +86,7 @@
     if (item.kind === 'coal') {
       round.coal++;
       round.shake = 0.3;
+      round.flash = FLASH_SECONDS;
       Sound.coal();
       if (navigator.vibrate) navigator.vibrate(80); // Android only; iPhones ignore it
     } else {
@@ -161,6 +164,7 @@
     }
     if (round && state !== 'paused') {
       round.shake = Math.max(0, round.shake - dt);
+      round.flash = Math.max(0, round.flash - dt);
       for (const p of round.popups) p.age += dt;
       round.popups = round.popups.filter((p) => p.age < 0.8);
     }
@@ -216,6 +220,14 @@
     ctx.rotate(sleigh.tilt);
     Art.sleigh(ctx);
     ctx.restore();
+
+    // One red flash per coal, fading out. Softer for players who ask for reduced motion.
+    if (round.flash) {
+      ctx.globalAlpha = (calm.matches ? 0.3 : 0.6) * (round.flash / FLASH_SECONDS);
+      ctx.fillStyle = '#e0121f';
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
 
     ctx.textAlign = 'center';
     ctx.font = '800 26px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';

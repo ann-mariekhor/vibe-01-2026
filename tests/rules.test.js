@@ -47,3 +47,10 @@ test('coal has a smaller reach than presents', () => {
   assert.equal(Rules.isCaught('coal', 45), false);
   assert.equal(Rules.isCaught('coal', -20), true);
 });
+
+test('coal never lands more than 3 times in a second, so the red flash stays safe', () => {
+  for (const r of rounds) {
+    const lands = r.filter((i) => i.kind === 'coal').map((i) => i.t + i.fall * Rules.SLEIGH_Y);
+    lands.forEach((t, i) => { if (i >= 3) assert.ok(t - lands[i - 3] > 1); });
+  }
+});

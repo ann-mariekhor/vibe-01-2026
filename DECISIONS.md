@@ -149,3 +149,13 @@ Defaults:
 - **Normal rounds did not change,** so earlier scores still compare. `VERSION` stays at 1 to keep open rooms working. A phone with an older copy of the page never counts as ready for a Golden Round, so it cannot start one.
 
 Team cheering was considered and left for later: up to 30 phones sending taps during a match was too risky the day before the event.
+
+## 18. Scores on phones, in case the TV fails (Owner, 2026-12-24)
+
+Owner's choice: a simple team and player leaderboard on phones, with the current match updated every 5-10 seconds rather than in real time.
+
+Defaults:
+
+- **Inside the join page,** not a page of its own. Players who left the page would show as "away" and miss their turn. When a player is called, their phone goes straight to "I'm ready".
+- **People who are not playing** can watch without giving a name. They do not appear in the host's lists.
+- **Every 5 seconds,** a phone with the scores open asks for the two current scores. Team totals change as soon as a match ends. Phones in a match do not ask, so play is not affected.

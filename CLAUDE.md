@@ -28,6 +28,7 @@ To test the live mode without the real database, run the Firebase emulator with 
 | `js/engine.js` | One round: movement, catching, drawing, steering. Shared by all pages |
 | `js/game.js` | Screens and clock of the one-phone game |
 | `js/live.js` | Firebase connection, server clock, room codes |
+| `js/scoreboard.js` | The scores view on a phone |
 | `js/join.js`, `js/host.js` | The two live pages |
 | `js/firebase-config.js` | Which Firebase project to use |
 | `database.rules.json` | Who can read and write. Must also be published in the Firebase console |
@@ -39,7 +40,7 @@ Scripts load in the order listed in each page and share globals: `Rules`, `Score
 ## Rules to keep
 
 - **Works on any phone.** Test at 320 px wide, in portrait and sideways. Touch targets are at least 44 px.
-- **Older phones.** The phone pages aim for iOS 13.4 and Chrome 80 or newer. Avoid later features there, such as `.at()`, `replaceAll`, `replaceChildren` and CSS `inset`. If the minimum changes, update `js/check.js`.
+- **Older phones.** The phone pages aim for iOS 13.4 and Chrome 80 or newer. Avoid later features there, such as `||=`, `.at()`, `replaceAll`, `replaceChildren` and CSS `inset`. If the minimum changes, update `js/check.js`.
 - **Fair scores.** Every round has the same number of presents and coal, and fall speed depends on screen height, not pixels. If points or difficulty change, old scores are no longer comparable: raise the version in the storage key in `scores.js`.
 - **Storage stays behind `scores.js`.** `game.js` only calls `top`, `qualifies`, `add`, `clear` and `isPersistent`, all async. A shared leaderboard replaces this file's store, not the game.
 - **Names are untrusted text.** Show them with `textContent`, never `innerHTML`.

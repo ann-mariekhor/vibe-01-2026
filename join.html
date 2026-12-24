@@ -37,6 +37,7 @@
         <p id="join-error" class="error" role="alert" hidden></p>
         <button id="join-button" class="primary" type="submit">Join</button>
       </form>
+      <button id="just-watch" class="secondary" type="button">Just show me the scores</button>
       <button id="join-switch" class="secondary" type="button" hidden>Someone else is playing on this phone</button>
     </section>
 
@@ -45,6 +46,7 @@
       <p id="lobby-team" class="team-pill"></p>
       <p id="lobby-text"></p>
       <button id="ready" class="primary" type="button" hidden>I’m ready</button>
+      <button id="see-scores" class="primary" type="button">Scores</button>
       <button id="switch" class="secondary" type="button">Someone else is playing on this phone</button>
     </section>
 
@@ -54,6 +56,19 @@
       <div id="people"></div>
       <button id="new-person" class="primary" type="button">New player</button>
       <button id="switch-back" class="secondary" type="button">Back</button>
+    </section>
+
+    <section id="panel-scores" class="panel" hidden>
+      <div id="now" hidden>
+        <h3 id="now-title"></h3>
+        <ol id="now-players" class="board"></ol>
+        <p id="now-note">Updates every 5 seconds.</p>
+      </div>
+      <h3>Teams</h3>
+      <ol id="scores-teams" class="board"></ol>
+      <h3>Players</h3>
+      <ol id="scores-players" class="board"></ol>
+      <div class="foot"><button id="scores-back" class="primary" type="button">Back</button></div>
     </section>
 
     <p id="offline" role="status" hidden>No connection. Trying again.</p>
@@ -69,7 +84,9 @@
   <script src="js/art.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/engine.js"></script>
+  <script src="js/standings.js"></script>
   <script src="js/live.js"></script>
+  <script src="js/scoreboard.js"></script>
   <script src="js/join.js"></script>
 </body>
 </html>

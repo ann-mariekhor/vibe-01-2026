@@ -7,10 +7,11 @@
   const SEND_EVERY = 0.08; // seconds between updates to the host's screen
 
   // ---------- screens ----------
-  let screen = 'message'; // message, join, lobby, switch or play
+  let screen = 'message'; // message, join, lobby, switch, scores or play
   function show(next) {
     screen = next;
-    for (const name of ['message', 'join', 'lobby', 'switch']) $(`panel-${name}`).hidden = name !== next;
+    if (next !== 'scores') Scoreboard.close();
+    for (const name of ['message', 'join', 'lobby', 'switch', 'scores']) $(`panel-${name}`).hidden = name !== next;
     $('hud').hidden = next !== 'play';
   }
   function message(title, text) {
@@ -203,6 +204,19 @@
     if (id) room.child(`devices/${uid}`).set(id).catch(() => {}); // only for the host's list, so it never stops the game
   }
 
+  let watchingHost = false;
+  function watchHost() {
+    if (watchingHost) return;
+    watchingHost = true;
+    room.child('host').on('value', (s) => {
+      if (!s.exists()) {
+        play = null;
+        message('The game is over', 'The host has closed the room. Thanks for playing!');
+        known.closed = true;
+      }
+    });
+  }
+
   function watchRoom() {
     if (watching) return;
     watching = true;
@@ -222,14 +236,38 @@
     watch('teams', 'teams');
     watch(`results/${uid}`, 'result');
     watch('match', 'match');
-    room.child('host').on('value', (s) => {
-      if (!s.exists()) {
-        play = null;
-        message('The game is over', 'The host has closed the room. Thanks for playing!');
-        known.closed = true;
-      }
-    });
+    watchHost();
   }
+
+  // Opens the room for the code on the form. Says what is wrong if it cannot.
+  async function findRoom() {
+    if (room) return true;
+    const found = await openRoom(Live.cleanCode($('code').value));
+    if (found === 'missing') {
+      $('code-row').hidden = false;
+      joinError('No game with that code. Check the big screen.');
+    }
+    if (found === 'old') joinError('This page is out of date. Reload it, then join again.');
+    return found === 'ok';
+  }
+
+  function openScores() {
+    Scoreboard.show(room, known.me ? uid : null);
+    show('scores');
+  }
+  $('see-scores').addEventListener('click', openScores);
+  $('scores-back').addEventListener('click', () => { show(known.me ? 'lobby' : 'join'); showLobby(); });
+  $('just-watch').addEventListener('click', async () => {
+    joinError('');
+    try {
+      if (!await findRoom()) return;
+      watchHost();
+      Live.stayAwake();
+      openScores();
+    } catch {
+      joinError('That did not work. Check your connection and try again.');
+    }
+  });
 
   $('join-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -239,15 +277,7 @@
     if (!name) { joinError('Type your name first.'); return; }
     $('join-button').disabled = true;
     try {
-      if (!room) {
-        const found = await openRoom(Live.cleanCode($('code').value));
-        if (found === 'missing') {
-          $('code-row').hidden = false;
-          joinError('No game with that code. Check the big screen.');
-          return;
-        }
-        if (found === 'old') { joinError('This page is out of date. Reload it, then join again.'); return; }
-      }
+      if (!await findRoom()) return;
       $('name').blur();
       await room.child(`players/${uid}`).set({ name, joinedAt: Live.now(), online: true });
       rememberPerson(room.key, name);
@@ -296,10 +326,10 @@
     const side = mySide(match);
     const called = side && match.state === 'waiting';
     const ready = called && me.ready === Live.readyMark(match);
-    if (screen === 'switch' && !called) return; // leave the list open unless it is their turn
-    $('switch').hidden = Boolean(called);
+    if ((screen === 'switch' || screen === 'scores') && !called) return; // leave these open unless it is their turn
+    $('switch').hidden = $('see-scores').hidden = Boolean(called);
     let text = team ? 'You’re in. Keep this page open. It will tell you when it’s your turn.' : 'You’re in. The host will give you a team.';
-    if (result) text = `You scored ${result.score}. Watch the big screen for the leaderboard.`;
+    if (result) text = `You scored ${result.score}. Tap Scores to see the leaderboard.`;
     const golden = side && Live.typeOf(match) === 'golden';
     const other = side && match[side === 'a' ? 'b' : 'a'];
     if (called) {

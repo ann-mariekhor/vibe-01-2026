@@ -44,6 +44,31 @@
 #people:empty { display: none; }
 #people button { background: #e3eaf5; color: var(--ink); }
 
+.panel h3 { margin: 0 0 4px; font-size: 19px; line-height: 1.2; }
+#now { margin-bottom: 14px; padding: 12px 10px; border-radius: 14px; background: #e3eaf5; }
+#now p { margin: 6px 0 0; font-size: 15px; }
+#now .board { margin: 0; }
+#now .pts { font-size: 24px; line-height: 1; }
+.board { margin: 0 0 14px; padding: 0; list-style: none; text-align: left; }
+.board li { display: flex; align-items: center; padding: 6px 8px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.board .rank { width: 1.7em; color: var(--quiet); }
+.board .rank:empty { display: none; }
+#scores-players .rank:empty { display: block; }
+.board .mark { width: 14px; height: 14px; margin-right: 8px; border-radius: 4px; flex: none; }
+.board .who { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board .pts { margin-left: 8px; font-weight: 800; }
+.board li.mine { background: #ffe6ad; }
+.board li.mine .rank { color: var(--ink); }
+/* The Back button stays in view while the lists scroll behind it. */
+#panel-scores { padding-bottom: 0; }
+#panel-scores .foot { position: -webkit-sticky; position: sticky; bottom: 0; padding: 8px 0 14px; background: var(--snow); }
+#panel-scores .primary { min-height: 48px; }
+/* Sideways, the play area is too narrow for names and scores, so use the whole screen. */
+@media (max-height: 480px) {
+  #panel-scores { position: fixed; max-width: 560px; padding-bottom: 0; }
+  #panel-scores .foot { padding: 4px 0 8px; }
+}
+
 /* ---------- the host's laptop and the TV (host.html) ---------- */
 body.host {
   display: flex;

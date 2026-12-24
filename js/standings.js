@@ -2,6 +2,11 @@
 (function (root) {
   'use strict';
 
+  function addTo(groups, key, value) {
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(value);
+  }
+
   // Every player with a team and latest score. Players without a score come last.
   function individuals({ players = {}, assign = {}, results = {} }) {
     return Object.entries(players)
@@ -35,7 +40,7 @@
   // Groups of teams that are still level once all their players have played.
   function tiedTeams(room) {
     const groups = {};
-    for (const t of teamTotals(room)) if (t.total > 0) (groups[t.rank] ||= []).push(t);
+    for (const t of teamTotals(room)) if (t.total > 0) addTo(groups, t.rank, t);
     return Object.values(groups).filter((group) => group.length > 1 && group.every((t) => t.played === t.members));
   }
 
@@ -46,7 +51,7 @@
     Object.entries(players)
       .filter(([uid, p]) => p.online && assign[uid] && !results[uid])
       .sort((a, b) => a[1].joinedAt - b[1].joinedAt)
-      .forEach(([uid]) => (waiting[assign[uid]] ||= []).push(uid));
+      .forEach(([uid]) => addTo(waiting, assign[uid], uid));
     const [first, second] = Object.entries(waiting).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
     return first && second ? [first[1][0], second[1][0]] : null;
   }
@@ -56,7 +61,7 @@
   function sharedPhones({ devices = {}, ...room }) {
     const people = individuals(room).sort((a, b) => a.name.localeCompare(b.name));
     const phones = {};
-    for (const p of people) if (devices[p.uid]) (phones[devices[p.uid]] ||= []).push(p);
+    for (const p of people) if (devices[p.uid]) addTo(phones, devices[p.uid], p);
     return {
       groups: Object.values(phones).filter((group) => group.length > 1),
       unknown: people.filter((p) => !devices[p.uid]),

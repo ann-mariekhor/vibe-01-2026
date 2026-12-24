@@ -159,3 +159,18 @@ Defaults:
 - **Inside the join page,** not a page of its own. Players who left the page would show as "away" and miss their turn. When a player is called, their phone goes straight to "I'm ready".
 - **People who are not playing** can watch without giving a name. They do not appear in the host's lists.
 - **Every 5 seconds,** a phone with the scores open asks for the two current scores. Team totals change as soon as a match ends. Phones in a match do not ask, so play is not affected.
+
+## 19. A calmer host page for the TV (Owner, 2026-12-24)
+
+Owner's choices:
+
+- The QR code and **Next match** share one column on the left. Teams fill the rest in two columns, with room for six teams.
+- People waiting for a team are in a bar along the top.
+- A clean, light look with one soft row per player.
+
+Defaults:
+
+- **Clicking a player** opens a list to pick a team or remove them, so there are no buttons on each row.
+- **Options menu:** shared phones, **Add a team**, **Clear all scores** and **End and delete everything** moved here. The room does not need to see them, and they are harder to click by mistake.
+- **Rename** stays visible until a team has its own name, then appears when the mouse is over the team.
+- **Size:** six teams of six fit without scrolling from 1366 x 680 up. The match keeps its night sky.

@@ -70,15 +70,20 @@
 }
 
 /* ---------- the host's laptop and the TV (host.html) ---------- */
+/* Lists sit on a light page with white cards. Only the match has the night sky. */
 body.host {
+  --line: #dfe6f0;
+  --row: #f1f5fb;
+  --chip: 34px; /* lowest height of a player's row */
   display: flex;
   flex-direction: column;
-  background: linear-gradient(#24406f, #6f93bd);
+  background: #eaf1f9;
   touch-action: auto;
   -webkit-user-select: auto;
   user-select: auto;
 }
-.host .card { background: var(--snow); border-radius: 18px; padding: 16px; min-width: 0; }
+body.host.night { background: linear-gradient(#24406f, #6f93bd); }
+.host .card { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 16px 18px; min-width: 0; }
 .host h1, .host h2 { margin: 0 0 10px; line-height: 1.15; }
 .host h2 { font-size: 20px; }
 .host p { margin: 0 0 10px; }
@@ -86,67 +91,128 @@ body.host {
 .host .start { margin: auto; max-width: 440px; padding: 32px; text-align: center; }
 .host .start h1 { color: var(--berry); font-size: 40px; }
 
-#bar { display: flex; align-items: center; gap: 18px; padding: 10px 18px; color: var(--snow); font-size: 18px; }
+#bar { display: flex; align-items: center; gap: 14px; padding: 12px 20px; color: var(--ink); font-size: 18px; }
 #bar nav { display: flex; gap: 6px; flex: 1; }
-#bar button { padding: 0 16px; min-height: 42px; background: none; color: inherit; }
-#bar button:hover { background: rgb(20 35 65 / .3); }
-#bar button[aria-current="true"] { background: var(--snow); color: var(--ink); }
+#bar > button, #bar nav button, #more summary { padding: 0 16px; min-height: 42px; border-radius: 14px; background: none; color: inherit; font-weight: 700; }
+#bar > button:hover, #bar nav button:hover, #more summary:hover { background: rgb(29 43 69 / .08); }
+#bar nav button[aria-current="true"] { background: var(--ink); color: #fff; }
 #bar-code { font-weight: 800; }
+.night #bar { color: var(--snow); }
+.night #bar > button:hover, .night #bar nav button:hover, .night #more summary:hover { background: rgb(20 35 65 / .3); }
+.night #bar nav button[aria-current="true"] { background: var(--snow); color: var(--ink); }
 
-.view { flex: 1; min-height: 0; display: grid; gap: 14px; padding: 4px 18px 18px; }
-
-#view-lobby { grid-template-columns: 230px minmax(0, 1fr) 250px; }
-.join-card { text-align: center; overflow-y: auto; }
-#qr svg { display: block; width: 100%; height: auto; }
-#join-url { overflow-wrap: anywhere; font-size: 14px; }
-.code { font-size: 30px; letter-spacing: .12em; }
-.next-card { overflow-y: auto; }
-.next-card label { display: block; font-weight: 700; margin-bottom: 4px; }
-.host select {
-  font: inherit;
-  color: var(--ink);
-  background: #fff;
-  border: 1.5px solid #8794ac;
-  border-radius: 10px;
-  min-height: 34px;
-}
-.next-card select { width: 100%; min-height: 46px; margin-bottom: 12px; padding: 0 8px; }
-.host hr { border: 0; border-top: 1px solid #d8d3ca; margin: 14px 0 6px; }
+/* Options menu: things the room does not need to see all the time. */
+#more { position: relative; }
+#more summary { display: flex; align-items: center; cursor: pointer; list-style: none; }
+#more summary::-webkit-details-marker { display: none; }
+#more summary:focus-visible { outline: 3px solid #ffc94d; outline-offset: 2px; }
+.menu { position: absolute; z-index: 4; right: 0; top: 50px; width: 330px; max-height: 75vh; overflow-y: auto; color: var(--ink); font-size: 16px; box-shadow: 0 14px 40px rgb(20 35 65 / .22); }
+#shared { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+#shared ul { list-style: none; margin: 0 0 10px; padding: 0; }
+#shared li { padding: 4px 0; }
+#shared b { margin-left: 8px; padding: 2px 7px; border-radius: 8px; background: var(--berry-dark); color: #fff; font-size: 13px; }
 .host .danger { color: var(--berry-dark); }
 
-#teams {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  align-content: start;
-  gap: 14px;
-  overflow-y: auto;
-}
-.team ul { list-style: none; margin: 0; padding: 0; }
-.team li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
-.team li .who { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.team li select { width: 92px; font-size: 14px; }
-.team li.away .who { color: var(--quiet); font-weight: 400; }
-.host .note { color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
-.team-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-.shared { padding: 2px 7px; border-radius: 8px; background: #ffe9ad; color: #5c4300; font-size: 12px; font-weight: 700; white-space: nowrap; }
-#shared-card li { flex-wrap: wrap; }
-#shared-card .check b { padding: 2px 7px; border-radius: 8px; background: var(--berry-dark); color: #fff; font-size: 13px; }
-/* While typing, the name looks like a text field. Enter or a click elsewhere saves it. */
-.team-name:focus { background: #fff !important; color: var(--ink); box-shadow: inset 0 0 0 2px #8794ac; }
-.team-name:focus + button { visibility: hidden; }
+.view { flex: 1; min-height: 0; display: grid; gap: 16px; padding: 4px 20px 20px; }
+
+/* Players: join and next match on the left, up to six teams in two columns on the right. */
+#view-lobby { grid-template-columns: 290px minmax(0, 1fr); }
+.lobby-side { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; }
+.lobby-side .card { flex: none; }
+.lobby-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; }
+
+.join-card { text-align: center; }
+#qr svg { display: block; width: min(100%, 25vh); height: auto; margin: 0 auto 8px; }
+.host #join-url { margin-bottom: 6px; color: var(--quiet); font-size: 14px; line-height: 1.3; }
+.join-card p { margin-bottom: 8px; }
+.join-card .code { font-size: 32px; line-height: 1; letter-spacing: .12em; color: var(--berry); }
+.count { display: inline-block; padding: 3px 12px; border-radius: 999px; background: #fbe9ea; color: var(--berry-dark); font-size: 15px; font-weight: 700; }
+.host .join-card .count { margin: 0; }
+
+.host select { font: inherit; color: var(--ink); background: #fff; }
+.next-card { flex: 1 0 auto !important; }
+.field-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.field-row label { width: 66px; flex: none; font-size: 16px; font-weight: 700; }
+.field-row select { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; border: 1.5px solid #a9b6ca; border-radius: 12px; }
+.next-card .secondary { min-height: 42px; margin: 0 0 8px; border: 1.5px solid #a9b6ca; }
+.next-card .primary { min-height: 52px; }
+.host #next-note { margin: 10px 0 0; font-size: 16px; }
+#next-note:empty { display: none; }
+
+#waiting { flex: none; display: flex; align-items: center; gap: 16px; max-height: 34vh; padding-top: 10px; padding-bottom: 10px; overflow-y: auto; }
+#waiting h2 { flex: none; margin: 0; min-height: 40px; line-height: 40px; }
+#waiting ul { display: flex; flex-wrap: wrap; flex: 1; gap: 8px; }
+#waiting li { min-height: 40px; }
+#waiting ul:empty { display: none; }
+
+#teams { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: 16px; overflow-y: auto; }
+.team { display: flex; flex-direction: column; }
+.host .team { position: relative; overflow: hidden; padding: 16px 16px 12px; }
+.team::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px; background: var(--team); }
+.team-head { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
 .team-name {
   flex: 1;
   min-width: 0;
-  padding: 6px 12px;
+  padding: 2px 8px;
+  margin-left: -8px;
   border: 0;
   border-radius: 10px;
-  color: #fff;
+  background: none;
+  color: var(--ink);
   font: inherit;
-  font-size: 18px;
+  font-size: clamp(20px, 1.7vw, 32px);
   font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
 }
+/* While typing, the name looks like a text field. Enter or a click elsewhere saves it. */
+.team-name:focus { background: #fff; box-shadow: inset 0 0 0 2px #8794ac; }
+.team-name:focus + button { visibility: hidden; }
+.team-head .count { min-width: 34px; margin-left: 6px; padding: 3px 10px; text-align: center; }
+.team .none { margin: 4px 0 0; color: var(--quiet); }
 .small { min-height: 34px; padding: 0 8px; background: none; color: var(--quiet); font-size: 14px; border-radius: 8px; }
 .small:hover { background: rgb(29 43 69 / .08); color: var(--ink); }
+/* Buttons on a team show up when the mouse is near, to keep the big screen calm. */
+@media (hover: hover) {
+  .team .small { opacity: 0; }
+  .team:hover .small, .team .small:focus-visible, .team.unnamed .small[aria-label^="Rename"] { opacity: 1; }
+}
+
+/* A player. Three rows of two fit every block, and grow when there is room. */
+.chips { margin: 0; padding: 0; list-style: none; }
+.team .chips { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(var(--chip), 1fr); grid-template-rows: repeat(var(--rows), minmax(var(--chip), 1fr)); max-height: calc(var(--rows) * 64px); gap: 6px 8px; }
+.chips li { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px 0 6px; border-radius: 14px; background: var(--row); font-size: clamp(16px, 1.25vw, 24px); }
+.chips li:hover { background: #e2eaf5; }
+.chips li:focus-within { outline: 3px solid #ffc94d; }
+.chips select { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.face { flex: none; width: 1.75em; height: 1.75em; border-radius: 50%; background: var(--quiet); color: #fff; font-size: .82em; font-weight: 800; line-height: 1.75em; text-align: center; }
+.chips .who { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips .pts { font-weight: 800; font-variant-numeric: tabular-nums; }
+.chips .away .face { opacity: .45; }
+.chips .away .who { color: var(--quiet); font-weight: 400; }
+.host .note { color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
+.shared { flex: none; padding: 2px 7px; border-radius: 8px; background: #ffe9ad; color: #5c4300; font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* Laptop windows that are not very tall: tighter, so six teams of six still fit. */
+@media (max-height: 780px) {
+  body.host { --chip: 29px; }
+  #bar { padding: 6px 20px; }
+  .view { gap: 10px; padding-bottom: 12px; }
+  .lobby-side, .lobby-main, #teams { gap: 10px; }
+  .host .card { border-radius: 18px; padding: 10px 16px; }
+  .host h2 { margin-bottom: 6px; }
+  #qr svg { width: 19vh; margin-bottom: 4px; }
+  .join-card p, .host #join-url, .field-row { margin-bottom: 5px; }
+  .join-card .code { font-size: 26px; }
+  .field-row select { min-height: 36px; }
+  .next-card .secondary { min-height: 36px; margin-bottom: 6px; }
+  .next-card .primary { min-height: 44px; }
+  .host #waiting { padding-top: 5px; padding-bottom: 5px; }
+  .host .team { padding: 10px 14px 8px; }
+  .team-head { margin-bottom: 3px; }
+  .small { min-height: 30px; }
+  .team .chips { gap: 4px 8px; }
+}
 
 #view-match { grid-template-columns: minmax(0, 1fr) 240px minmax(0, 1fr); color: var(--snow); }
 .side { display: flex; flex-direction: column; min-height: 0; align-items: center; gap: 10px; }

@@ -19,6 +19,15 @@
     </nav>
     <span id="bar-code"></span>
     <button id="full" type="button">Full screen</button>
+    <details id="more">
+      <summary>Options</summary>
+      <div class="card menu">
+        <div id="shared"></div>
+        <button id="add-team" class="secondary" type="button">Add a team</button>
+        <button id="clear-results" class="secondary" type="button">Clear all scores</button>
+        <button id="end-room" class="secondary danger" type="button">End and delete everything</button>
+      </div>
+    </details>
   </header>
   <p id="offline" role="status" hidden>No connection. Trying again.</p>
 
@@ -29,32 +38,31 @@
   </section>
 
   <section id="view-lobby" class="view" hidden>
-    <div class="card join-card">
-      <h2>Scan to join</h2>
-      <div id="qr"></div>
-      <p>or open<br><b id="join-url"></b></p>
-      <p>Code <b id="join-code" class="code"></b></p>
-      <p id="joined"></p>
+    <div class="lobby-side">
+      <div class="card join-card">
+        <h2>Scan to join</h2>
+        <div id="qr"></div>
+        <p id="join-url"></p>
+        <p>Code <b id="join-code" class="code"></b></p>
+        <p id="joined" class="count"></p>
+      </div>
+      <div class="card next-card">
+        <h2>Next match</h2>
+        <div class="field-row"><label for="kind">Type</label>
+          <select id="kind">
+            <option value="normal">Normal</option>
+            <option value="golden">Golden Round (tiebreaker)</option>
+          </select></div>
+        <div class="field-row"><label for="pick-a">Player 1</label><select id="pick-a"></select></div>
+        <div class="field-row"><label for="pick-b">Player 2</label><select id="pick-b"></select></div>
+        <button id="suggest" class="secondary" type="button">Suggest a pair</button>
+        <button id="call" class="primary" type="button">Call players</button>
+        <p id="next-note" role="status"></p>
+      </div>
     </div>
-    <div id="teams"></div>
-    <div class="card next-card">
-      <h2>Next match</h2>
-      <label for="kind">Type</label>
-      <select id="kind">
-        <option value="normal">Normal</option>
-        <option value="golden">Golden Round (tiebreaker)</option>
-      </select>
-      <label for="pick-a">Player 1</label>
-      <select id="pick-a"></select>
-      <label for="pick-b">Player 2</label>
-      <select id="pick-b"></select>
-      <button id="suggest" class="secondary" type="button">Suggest a pair</button>
-      <button id="call" class="primary" type="button">Call players</button>
-      <p id="next-note" role="status"></p>
-      <hr>
-      <button id="add-team" class="secondary" type="button">Add a team</button>
-      <button id="clear-results" class="secondary" type="button">Clear all scores</button>
-      <button id="end-room" class="secondary danger" type="button">End and delete everything</button>
+    <div class="lobby-main">
+      <div class="card" id="waiting"><h2></h2><ul class="chips"></ul></div>
+      <div id="teams"></div>
     </div>
   </section>
 

@@ -27,6 +27,7 @@
     current = view;
     for (const name of ['start', 'lobby', 'match', 'board']) $(`view-${name}`).hidden = name !== view;
     $('bar').hidden = view === 'start';
+    document.body.classList.toggle('night', view === 'match'); // only the match has the night sky
     for (const b of document.querySelectorAll('[data-view]')) {
       b.setAttribute('aria-current', String(b.dataset.view === view));
     }
@@ -47,43 +48,86 @@
   // ---------- players and teams ----------
   // Redrawing would close an open list or lose half-typed text, so it waits until that is done.
   let waitingToRender = false;
+  function isBusy(node) {
+    if (!node || !$('view-lobby').contains(node)) return false;
+    if (node.matches('input')) return true;
+    if (!node.matches('select')) return false;
+    try { return node.matches(':open'); } catch { return true; } // older browsers cannot tell if a list is open
+  }
   function render() {
-    const active = document.activeElement;
-    if (current === 'lobby' && active && $('view-lobby').contains(active) && active.matches('input, select')) {
-      waitingToRender = true;
-      return;
-    }
-    waitingToRender = false;
+    waitingToRender = current === 'lobby' && isBusy(document.activeElement);
+    if (waitingToRender) return;
     if (current === 'lobby') renderLobby();
     if (current === 'match') renderMatch();
     if (current === 'board') renderBoard();
   }
-  $('view-lobby').addEventListener('focusout', () => setTimeout(() => { if (waitingToRender) render(); }));
+  setInterval(() => { if (waitingToRender) render(); }, 300);
 
-  function playerRow(p, sharing) {
-    const player = data.players[p.uid];
+  function removePlayer(p) {
+    if (!window.confirm(`Remove ${p.name} and their score?`)) return;
+    room.update({ [`players/${p.uid}`]: null, [`assign/${p.uid}`]: null, [`results/${p.uid}`]: null, [`devices/${p.uid}`]: null });
+  }
+
+  // Teams in a steady order: the colour numbers follow Team 1, Team 2 and so on.
+  const teamList = () => Object.entries(data.teams).sort((a, b) => a[1].colour - b[1].colour);
+
+  // One player. An invisible list covers the whole chip, so clicking anywhere on it lets the host
+  // pick a team or remove the player, without buttons cluttering the big screen.
+  function chip(p, sharing) {
+    const { online } = data.players[p.uid];
+    const team = data.teams[p.team];
     const pick = el('select', { ariaLabel: `Team for ${p.name}` },
-      el('option', { value: '', textContent: 'No team' }),
-      ...Object.entries(data.teams).map(([id, t]) => el('option', { value: id, textContent: t.name })));
-    pick.value = p.team || '';
+      ...(team ? [] : [el('option', { value: '', textContent: 'Choose a team' })]),
+      ...teamList().map(([id, t]) => el('option', { value: id, textContent: t.name })),
+      ...(team ? [el('option', { value: '', textContent: 'No team' })] : []),
+      el('option', { value: 'remove', textContent: 'Remove from the game' }));
+    pick.dataset.uid = p.uid;
+    pick.value = team ? p.team : '';
     pick.addEventListener('change', () => {
+      const chosen = pick.value;
       pick.blur();
-      room.child(`assign/${p.uid}`).set(pick.value || null);
+      if (chosen === 'remove') removePlayer(p);
+      else room.child(`assign/${p.uid}`).set(chosen || null);
+      render();
     });
-    const remove = el('button', { type: 'button', className: 'small', textContent: 'Remove', ariaLabel: `Remove ${p.name}` });
-    remove.addEventListener('click', () => {
-      if (!window.confirm(`Remove ${p.name} and their score?`)) return;
-      room.update({ [`players/${p.uid}`]: null, [`assign/${p.uid}`]: null, [`results/${p.uid}`]: null, [`devices/${p.uid}`]: null });
-    });
-    return el('li', { className: player.online ? '' : 'away' },
+    const face = el('span', { className: 'face', textContent: Array.from(p.name)[0].toUpperCase() });
+    if (team) face.style.background = colourOf(team);
+    return el('li', { className: online ? '' : 'away' },
+      face,
       el('span', { className: 'who', textContent: p.name }),
-      ...(sharing.has(p.uid) ? [el('span', { className: 'shared', textContent: 'Shared phone' })] : []),
-      el('span', { className: 'note', textContent: player.online ? (p.score ?? '') : 'away' }),
-      pick, remove);
+      ...(sharing.has(p.uid) ? [el('span', { className: 'shared', textContent: 'Shared', title: 'Shares a phone. See Options.' })] : []),
+      ...(online ? [] : [el('span', { className: 'note', textContent: 'away' })]),
+      ...(p.score === null ? [] : [el('span', { className: 'pts', textContent: p.score })]),
+      pick);
+  }
+
+  function teamCard(id, team, members, sharing) {
+    const name = el('input', { type: 'text', value: team.name, maxLength: 16, ariaLabel: 'Team name', className: 'team-name' });
+    name.addEventListener('change', () => {
+      room.child(`teams/${id}/name`).set(name.value.trim() || team.name);
+    });
+    name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
+    const rename = el('button', { type: 'button', className: 'small', textContent: 'Rename', ariaLabel: `Rename ${team.name}` });
+    rename.addEventListener('click', () => { name.focus(); name.select(); });
+    const head = el('div', { className: 'team-head' }, name, rename);
+    if (!members.length) {
+      const remove = el('button', { type: 'button', className: 'small', textContent: 'Remove', ariaLabel: `Remove ${team.name}` });
+      remove.addEventListener('click', () => room.child(`teams/${id}`).remove());
+      head.append(remove);
+    }
+    head.append(el('span', { className: 'count', textContent: members.length, ariaLabel: `${members.length} players` }));
+    // "Rename" stays in view until the team has a name of its own, then appears on hover.
+    const card = el('div', { className: /^Team \d$/.test(team.name) ? 'card team unnamed' : 'card team' }, head,
+      members.length ? el('ul', { className: 'chips' }, ...members.map((p) => chip(p, sharing)))
+        : el('p', { className: 'none', textContent: 'No players yet' }));
+    card.style.setProperty('--team', colourOf(team));
+    card.style.setProperty('--rows', Math.max(3, Math.ceil(members.length / 2)));
+    return card;
   }
 
   // Who joined from the same phone. Two people on one team from one phone is worth a look.
-  function sharedCard(groups, unknown) {
+  // It is in the Options menu, so it is not on the big screen all the time.
+  function sharedList(groups, unknown) {
     const teamName = (p) => (data.teams[p.team] ? data.teams[p.team].name : 'no team');
     const lines = groups.map((group) => {
       const teams = group.map((p) => p.team).filter(Boolean);
@@ -92,48 +136,29 @@
         el('span', { textContent: group.map((p) => `${p.name} (${teamName(p)})`).join(', ') }),
         ...(sameTeam ? [el('b', { textContent: 'Same team' })] : []));
     });
-    return el('div', { className: 'card team', id: 'shared-card' },
+    return [
       el('h2', { textContent: 'Shared phones' }),
       groups.length ? el('ul', {}, ...lines) : el('p', { textContent: 'Nobody is sharing a phone.' }),
-      ...(unknown.length ? [el('p', { className: 'note', textContent: `Not checked: ${unknown.map((p) => p.name).join(', ')}. Ask them to reload the page.` })] : []));
+      ...(unknown.length ? [el('p', { className: 'note', textContent: `Not checked: ${unknown.map((p) => p.name).join(', ')}. Ask them to reload the page.` })] : []),
+    ];
   }
 
   function renderLobby() {
     const people = Standings.individuals(data).sort((a, b) => a.name.localeCompare(b.name));
     $('joined').textContent = `${people.length} joined, ${people.filter((p) => data.players[p.uid].online).length} connected`;
-
     const { groups, unknown } = Standings.sharedPhones(data);
     const sharing = new Set(groups.flat().map((p) => p.uid));
-    const row = (p) => playerRow(p, sharing);
-    const cards = [];
+    const focused = document.activeElement && document.activeElement.dataset.uid;
+
     const loose = people.filter((p) => !p.team || !data.teams[p.team]);
-    if (loose.length || !people.length) {
-      cards.push(el('div', { className: 'card team' },
-        el('h2', { textContent: 'Waiting for a team' }),
-        people.length ? el('ul', {}, ...loose.map(row)) : el('p', { textContent: 'Players appear here when they join.' })));
-    }
-    for (const [id, team] of Object.entries(data.teams)) {
-      const members = people.filter((p) => p.team === id);
-      const name = el('input', { type: 'text', value: team.name, maxLength: 16, ariaLabel: 'Team name', className: 'team-name' });
-      name.style.background = colourOf(team);
-      name.addEventListener('change', () => {
-        room.child(`teams/${id}/name`).set(name.value.trim() || team.name);
-      });
-      name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
-      const rename = el('button', { type: 'button', className: 'small', textContent: 'Rename', ariaLabel: `Rename ${team.name}` });
-      rename.addEventListener('click', () => { name.focus(); name.select(); });
-      const card = el('div', { className: 'card team' },
-        el('div', { className: 'team-head' }, name, rename), el('ul', {}, ...members.map(row)));
-      if (!members.length) {
-        const remove = el('button', { type: 'button', className: 'small', textContent: 'Remove team' });
-        remove.addEventListener('click', () => room.child(`teams/${id}`).remove());
-        card.append(remove);
-      }
-      cards.push(card);
-    }
-    if (people.length) cards.push(sharedCard(groups, unknown));
-    $('teams').replaceChildren(...cards);
+    $('waiting').querySelector('h2').textContent = loose.length ? 'Waiting for a team'
+      : people.length ? 'Everyone has a team' : 'Waiting for players to join';
+    $('waiting').querySelector('ul').replaceChildren(...loose.map((p) => chip(p, sharing)));
+    $('teams').replaceChildren(...teamList().map(([id, team]) => teamCard(id, team, people.filter((p) => p.team === id), sharing)));
+    $('shared').replaceChildren(...sharedList(groups, unknown));
     $('add-team').hidden = Object.keys(data.teams).length >= Live.TEAM_COLOURS.length;
+    const again = focused && [...$('view-lobby').querySelectorAll('select')].find((s) => s.dataset.uid === focused);
+    if (again) again.focus();
 
     for (const id of ['pick-a', 'pick-b']) {
       const chosen = $(id).value;
@@ -169,6 +194,12 @@
     $('next-note').textContent = note || (kind === 'golden' ? 'Choose one champion from each tied team.' : '');
   }
   $('kind').addEventListener('change', () => { $('kind').blur(); setKind($('kind').value); });
+
+  // The menu closes after a choice, or a click anywhere else.
+  document.addEventListener('click', (e) => {
+    if (!$('more').contains(e.target) || e.target.closest('.menu button')) $('more').open = false;
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('more').open = false; });
 
   $('clear-results').addEventListener('click', () => {
     if (window.confirm('Set every score back to nothing? Players and teams stay.')) room.update({ results: null, golden: null });
@@ -409,7 +440,7 @@
     qr.addData(url.href);
     qr.make();
     $('qr').innerHTML = qr.createSvgTag({ scalable: true, margin: 2 }); // made here from our own address
-    $('join-url').textContent = `${url.host}${url.pathname}`;
+    $('join-url').replaceChildren(url.host, el('wbr'), url.pathname); // breaks only between the two parts
     $('join-code').textContent = $('bar-code').textContent = code;
     $('bar-code').textContent = `Code ${code}`;
 

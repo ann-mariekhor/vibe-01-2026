@@ -100,7 +100,10 @@
         room.child(`teams/${id}/name`).set(name.value.trim() || team.name);
       });
       name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
-      const card = el('div', { className: 'card team' }, name, el('ul', {}, ...members.map(playerRow)));
+      const rename = el('button', { type: 'button', className: 'small', textContent: 'Rename', ariaLabel: `Rename ${team.name}` });
+      rename.addEventListener('click', () => { name.focus(); name.select(); });
+      const card = el('div', { className: 'card team' },
+        el('div', { className: 'team-head' }, name, rename), el('ul', {}, ...members.map(playerRow)));
       if (!members.length) {
         const remove = el('button', { type: 'button', className: 'small', textContent: 'Remove team' });
         remove.addEventListener('click', () => room.child(`teams/${id}`).remove());

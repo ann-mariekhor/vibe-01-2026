@@ -45,7 +45,7 @@ These values identify the project and are not passwords. The rules from step 3 d
 
 1. On the laptop, open https://ann-mariekhor.github.io/vibe-01-2026/host.html and click **Open a room**.
 2. Players scan the QR code and type a nickname.
-3. Give each player a team, and type your own team names.
+3. Give each player a team. Click **Rename** on a team to give it your own name, then press Enter.
 4. Click **Suggest a pair** or choose two players, then **Call players**.
 5. When both have tapped **I'm ready** on their phones, click **Start**.
 

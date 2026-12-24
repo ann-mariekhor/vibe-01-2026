@@ -39,6 +39,11 @@
     <div id="teams"></div>
     <div class="card next-card">
       <h2>Next match</h2>
+      <label for="kind">Type</label>
+      <select id="kind">
+        <option value="normal">Normal</option>
+        <option value="golden">Golden Round (tiebreaker)</option>
+      </select>
       <label for="pick-a">Player 1</label>
       <select id="pick-a"></select>
       <label for="pick-b">Player 2</label>
@@ -59,7 +64,7 @@
       <div class="screen"><canvas aria-label="Player 1's game"></canvas><p class="status"></p></div>
     </div>
     <div class="middle">
-      <p class="label">Time</p>
+      <p class="label" id="match-label">Time</p>
       <p id="match-time">60</p>
       <p id="match-text" role="status"></p>
       <button id="start" class="primary" type="button">Start</button>
@@ -76,7 +81,7 @@
   </section>
 
   <section id="view-board" class="view" hidden>
-    <div class="card"><h2>Teams</h2><ol id="team-board"></ol></div>
+    <div class="card"><h2>Teams</h2><ol id="team-board"></ol><div id="ties"></div></div>
     <div class="card"><h2>Players</h2><ol id="player-board"></ol></div>
   </section>
 

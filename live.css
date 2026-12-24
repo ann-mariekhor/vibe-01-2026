@@ -162,5 +162,8 @@ body.host {
 #view-board .pts { font-weight: 800; }
 #view-board .mark { width: 14px; height: 14px; border-radius: 4px; flex: none; }
 #team-board { font-size: clamp(20px, 1.9vw, 32px); }
+#ties { margin-top: 14px; }
+#ties p { font-size: 18px; font-weight: 700; }
+.golden #match-label { color: #ffd23f; font-size: 26px; font-weight: 800; }
 #team-board .mark { width: 22px; height: 22px; }
 #player-board { font-size: clamp(16px, 1.3vw, 22px); columns: 2; column-gap: 28px; }

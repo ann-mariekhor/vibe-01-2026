@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { individuals, teamTotals, suggestPair, sharedPhones } = require('../js/standings.js');
+const { individuals, teamTotals, suggestPair, sharedPhones, tiedTeams, pairKey } = require('../js/standings.js');
 
 const room = () => ({
   teams: { t1: { name: 'Elves', colour: 0 }, t2: { name: 'Reindeer', colour: 1 }, t3: { name: 'Stars', colour: 2 } },
@@ -59,7 +59,41 @@ test('players on the same phone are grouped, and unknown phones are listed', () 
   assert.deepEqual(unknown.map((p) => p.name), ['Eve']);
 });
 
+const ranks = (r) => teamTotals(r).map((t) => [t.name, t.rank]);
+
+test('teams still level at the end can be split by a Golden Round', () => {
+  const r = room();
+  r.results = { a: { score: 300 }, b: { score: 100 }, c: { score: 400 }, d: { score: 50 } };
+  assert.deepEqual(ranks(r), [['Elves', 1], ['Reindeer', 1], ['Stars', 3]]);
+  assert.deepEqual(tiedTeams(r).map((g) => g.map((t) => t.name)), [['Elves', 'Reindeer']]);
+  r.golden = { [pairKey('t2', 't1')]: 't2' };
+  assert.deepEqual(ranks(r), [['Reindeer', 1], ['Elves', 2], ['Stars', 3]]);
+  assert.deepEqual(teamTotals(r).map((t) => t.total), [400, 400, 50]); // totals do not change
+  assert.deepEqual(tiedTeams(r), []);
+});
+
+test('a Golden Round never lifts a team above one with more points', () => {
+  const r = { ...room(), golden: { [pairKey('t1', 't2')]: 't2' } };
+  assert.deepEqual(ranks(r)[0], ['Elves', 1]);
+});
+
+test('three level teams need enough Golden Rounds to split them', () => {
+  const r = room();
+  r.results = { a: { score: 200 }, b: { score: 200 }, c: { score: 400 }, d: { score: 400 } };
+  r.golden = { [pairKey('t1', 't2')]: 't1', [pairKey('t1', 't3')]: 't1' };
+  assert.deepEqual(ranks(r), [['Elves', 1], ['Reindeer', 2], ['Stars', 2]]);
+  r.golden[pairKey('t2', 't3')] = 't3';
+  assert.deepEqual(ranks(r), [['Elves', 1], ['Stars', 2], ['Reindeer', 3]]);
+});
+
+test('a tie is not reported until everyone in those teams has played', () => {
+  const r = room();
+  r.results = { a: { score: 400 }, c: { score: 400 } }; // Bo has not played
+  assert.deepEqual(tiedTeams(r), []);
+});
+
 test('an empty room works', () => {
+  assert.deepEqual(tiedTeams({}), []);
   assert.deepEqual(sharedPhones({}), { groups: [], unknown: [] });
   assert.deepEqual(teamTotals({}), []);
   assert.deepEqual(individuals({}), []);

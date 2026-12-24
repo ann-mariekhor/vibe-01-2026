@@ -47,8 +47,13 @@
   const packCaught = (list) => list.join(',');
   const unpackCaught = (text) => (text ? text.split(',').map(Number) : []);
 
+  // Golden Rounds need their own ready mark. A phone with an older copy of the page sends the
+  // plain id, never counts as ready, and so cannot start a round it does not know.
+  const typeOf = (match) => (match && match.type === 'golden' ? 'golden' : 'normal');
+  const readyMark = (match) => (typeOf(match) === 'golden' ? `golden:${match.id}` : match.id);
+
   root.Live = {
-    VERSION, connect, randomCode, stayAwake, packCaught, unpackCaught, emulator,
+    VERSION, connect, randomCode, stayAwake, packCaught, unpackCaught, typeOf, readyMark, emulator,
     cleanCode: (text) => String(text || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4),
     now: () => Date.now() + offset,
     TEAM_COLOURS: ['#c22f3d', '#23805a', '#b26a00', '#3566b8', '#7d4fc0', '#0f7f8c'],

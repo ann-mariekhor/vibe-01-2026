@@ -97,3 +97,26 @@ test('the same seed always gives the same round', () => {
   assert.deepEqual(Rules.buildSchedule(seeded(42)), Rules.buildSchedule(seeded(42)));
   assert.notDeepEqual(Rules.buildSchedule(seeded(42)), Rules.buildSchedule(seeded(43)));
 });
+
+const goldenRounds = Array.from({ length: 1000 }, (_, i) => Rules.buildSchedule(seeded(i + 1), 'golden'));
+
+test('every Golden Round has the same items, worth 1500, all inside 30 seconds', () => {
+  for (const r of goldenRounds) {
+    const n = (kind) => r.filter((i) => i.kind === kind).length;
+    assert.deepEqual([n('present'), n('golden'), n('coal'), n('snowflake')], [30, 20, 40, 4]);
+    assert.equal(r.filter((i) => i.kind !== 'coal').reduce((s, i) => Rules.applyCatch(s, i.kind), 0), 1500);
+    assert.ok(r[0].t >= 0 && r.every((i) => landsAt(i) < Rules.ROUNDS.golden.seconds));
+    assert.equal(byLanding(r)[r.length - 1].kind, 'snowflake');
+  }
+});
+
+test('Golden Rounds keep items on screen, apart from each other, and the red flash safe', () => {
+  for (const r of goldenRounds.map(byLanding)) {
+    r.forEach((item, i) => {
+      assert.ok(item.x >= Rules.EDGE_MARGIN && item.x <= Rules.FIELD_WIDTH - Rules.EDGE_MARGIN);
+      if (i) assert.ok(Math.abs(item.x - r[i - 1].x) >= Rules.MIN_STEP);
+    });
+    const coal = r.filter((i) => i.kind === 'coal').map(landsAt);
+    coal.forEach((t, i) => { if (i >= 3) assert.ok(t - coal[i - 3] > 1); });
+  }
+});

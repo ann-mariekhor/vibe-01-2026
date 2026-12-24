@@ -135,3 +135,17 @@ Defaults:
 - **It informs, it does not block.** Sharing a phone is allowed. Two people on one team from one phone are marked "Same team".
 - **What it misses:** a private tab, another browser or a second phone counts as a new phone. The host still assigns every team, so a headcount per team is the real check.
 - **Database rules changed.** Until the new rules are published, joining still works and the list says "Not checked". `VERSION` stays at 1, because older pages keep working.
+
+## 17. A Golden Round settles ties (Owner, 2026-12-24)
+
+Owner's choice: tied teams go head to head in a final round that plays differently from the others.
+
+Defaults:
+
+- **The round:** 30 seconds at top speed, with 30 presents, 20 golden presents worth 50, 40 coal and 4 snowflakes. A perfect score is 1500, so the database rules did not change. It has its own sky.
+- **It only settles the tie.** Team totals and players' own scores stay the same. The result is saved per pair of teams, and counts only while their totals are equal. A draw is played again.
+- **Three or more tied teams** need a round for each pair.
+- **When it is offered:** once everyone in the tied teams has played. The host can also pick it at any time under **Next match**.
+- **Normal rounds did not change,** so earlier scores still compare. `VERSION` stays at 1 to keep open rooms working. A phone with an older copy of the page never counts as ready for a Golden Round, so it cannot start one.
+
+Team cheering was considered and left for later: up to 30 phones sending taps during a match was too risky the day before the event.

@@ -7,10 +7,13 @@
   const FLASH_SECONDS = 0.35;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const newState = () => ({
+  const newState = (type) => ({
+    type,           // normal or golden
+    seconds: Rules.ROUNDS[type].seconds,
     time: 0,
     score: 0,
     presents: 0,
+    golden: 0,
     coal: 0,
     snowflakes: 0,
     caught: [],     // positions in the schedule of everything caught
@@ -23,14 +26,14 @@
 
   const falling = (plan, index) => ({ ...plan, index, spin: index % 2 ? 1 : -1 });
   const crossedAt = (item, time) => (time - item.t) / item.fall;
-  const secondsLeft = (round) => Math.max(0, Math.ceil(Rules.ROUND_SECONDS - Math.max(0, round.time)));
+  const secondsLeft = (round) => Math.max(0, Math.ceil(round.seconds - Math.max(0, round.time)));
 
   // Adds one catch to the score, with its popup and flash.
   function count(round, item, x) {
     const before = round.score;
     round.score = Rules.applyCatch(before, item.kind);
     round.caught.push(item.index);
-    round[{ present: 'presents', coal: 'coal', snowflake: 'snowflakes' }[item.kind]]++;
+    round[{ present: 'presents', coal: 'coal', snowflake: 'snowflakes', golden: 'golden' }[item.kind]]++;
     const change = round.score - before;
     let text = `+${change}`;
     if (item.kind === 'coal') {
@@ -54,8 +57,8 @@
   }
 
   // ---------- a round being played on this device ----------
-  function createRound(schedule, onCatch = () => {}) {
-    const round = newState();
+  function createRound(schedule, onCatch = () => {}, type = 'normal') {
+    const round = newState(type);
     let next = 0;
     round.keys = { left: false, right: false };
 
@@ -111,8 +114,8 @@
   }
 
   // ---------- another player's round, redrawn from what their phone sends ----------
-  function createReplay(schedule) {
-    const round = newState();
+  function createReplay(schedule, type = 'normal') {
+    const round = newState(type);
     let path = [];          // where the sleigh was: { t, x }
     let caught = new Set();
     let done = new Set();   // catches already shown
@@ -158,6 +161,7 @@
     let scale = 1;
     let H = 800;
     let backdrop = null;
+    let golden = false; // the tiebreaker has its own sky
 
     function resize() {
       const box = canvas.getBoundingClientRect();
@@ -172,7 +176,7 @@
       backdrop.height = canvas.height;
       const b = backdrop.getContext('2d');
       b.scale(scale, scale);
-      Art.background(b, W, H);
+      Art.background(b, W, H, golden);
     }
     new ResizeObserver(resize).observe(canvas);
     resize();
@@ -202,6 +206,8 @@
 
     // Pass no round to draw only the winter scene.
     function draw(round, bannerText) {
+      const wanted = Boolean(round) && round.type === 'golden';
+      if (wanted !== golden) { golden = wanted; resize(); }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (backdrop) ctx.drawImage(backdrop, 0, 0);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -210,15 +216,18 @@
       ctx.globalAlpha = 1;
       if (!round) return;
 
-      // Snowflakes go behind, so their glow never hides a piece of coal passing them.
-      const backToFront = [...round.falling].sort((a, b) => (b.kind === 'snowflake') - (a.kind === 'snowflake'));
+      // Glowing items go behind, so their glow never hides a piece of coal passing them.
+      const glows = (item) => item.kind === 'snowflake' || item.kind === 'golden';
+      const backToFront = [...round.falling].sort((a, b) => glows(b) - glows(a));
       for (const item of backToFront) {
         const crossed = crossedAt(item, round.time);
         ctx.save();
         ctx.translate(Rules.xAt(item, crossed), crossed * H - 20);
         ctx.rotate(item.spin * Math.sin(crossed * 7) * 0.22);
-        // Only snowflakes use the time, to sparkle. They hold still for reduced motion.
-        Art[item.kind](ctx, item.index, calm.matches ? 0 : round.time);
+        // The orange present looks too much like a golden one, so it sits the Golden Round out.
+        const colour = golden && item.index % 4 === 2 ? 0 : item.index;
+        // Only glowing items use the time, to sparkle. They hold still for reduced motion.
+        Art[item.kind](ctx, colour, calm.matches ? 0 : round.time);
         ctx.restore();
       }
 
@@ -246,7 +255,7 @@
         const x = Math.min(W - 34, Math.max(34, p.x));
         const y = H * Rules.SLEIGH_Y - 50 - p.age * 60;
         const [edge, fill] = {
-          present: ['#1d2b45', '#ffe08a'], coal: ['#fffaf3', '#94202c'], snowflake: ['#1f5fa8', '#eafaff'],
+          present: ['#1d2b45', '#ffe08a'], coal: ['#fffaf3', '#94202c'], snowflake: ['#1f5fa8', '#eafaff'], golden: ['#6b4100', '#ffd23f'],
         }[p.kind];
         ctx.strokeStyle = edge;
         ctx.fillStyle = fill;

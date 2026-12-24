@@ -25,8 +25,7 @@
     c.fill();
   }
 
-  function present(c, colour = 0) {
-    const [box, ribbon] = PRESENT_COLOURS[colour % PRESENT_COLOURS.length];
+  function present(c, colour = 0, _time, [box, ribbon] = PRESENT_COLOURS[colour % PRESENT_COLOURS.length]) {
     c.fillStyle = box;
     roundRect(c, -17, -9, 34, 27, 3); c.fill();
     c.fillStyle = 'rgba(0,0,0,.14)';
@@ -125,6 +124,29 @@
     if (time !== null) sparkle(c, time);
   }
 
+  // Bigger than the other presents, glowing, with a dark edge and twinkling corners.
+  function golden(c, _colour, time = 0) {
+    const r = 40 + 4 * Math.sin(time * 6);
+    const light = c.createRadialGradient(0, 0, 8, 0, 0, r);
+    light.addColorStop(0, 'rgba(255,240,170,.95)');
+    light.addColorStop(1, 'rgba(255,220,110,0)');
+    circle(c, 0, 0, r, light);
+    c.save();
+    c.scale(1.2, 1.2);
+    c.strokeStyle = '#6b4100';
+    c.lineWidth = 4;
+    roundRect(c, -20, -12, 40, 30, 3); c.stroke();
+    present(c, 0, time, ['#ffc21a', '#fffaf3']);
+    c.restore();
+    c.lineJoin = 'round';
+    c.lineWidth = 2;
+    c.strokeStyle = '#6b4100';
+    c.fillStyle = '#ffffff';
+    [[-24, -14, 11], [24, 6, 12], [-14, 22, 9]].forEach(([x, y, size], i) => {
+      star(c, x, y, size * (0.55 + 0.45 * Math.sin(time * 8 + i * 2.4)));
+    });
+  }
+
   // Origin is the top edge of the sleigh, where items land.
   function sleigh(c) {
     c.lineCap = 'round';
@@ -187,11 +209,10 @@
   }
 
   // Drawn once per screen size, then reused every frame.
-  function background(c, w, h) {
+  function background(c, w, h, golden = false) {
     const sky = c.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#24406f');
-    sky.addColorStop(0.55, '#6f93bd');
-    sky.addColorStop(0.86, '#f1cdb9');
+    const colours = golden ? ['#2b1f52', '#8a4f8f', '#ffbe6b'] : ['#24406f', '#6f93bd', '#f1cdb9'];
+    [0, 0.55, 0.86].forEach((at, i) => sky.addColorStop(at, colours[i]));
     c.fillStyle = sky;
     c.fillRect(0, 0, w, h);
 
@@ -221,5 +242,5 @@
     c.lineTo(w, h); c.lineTo(0, h); c.fill();
   }
 
-  root.Art = { present, coal, snowflake, sleigh, background, circle, PRESENT_COLOURS };
+  root.Art = { present, coal, snowflake, golden, sleigh, background, circle, PRESENT_COLOURS };
 })(this);

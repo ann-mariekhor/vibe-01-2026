@@ -27,10 +27,11 @@
   let play = null; // the round under way: { match, round, ref, unsent, second, count, finished }
 
   function startRound(match, saved) {
-    const round = Engine.createRound(Rules.buildSchedule(Rules.seeded(match.seed)), (kind) => {
+    const type = Live.typeOf(match);
+    const round = Engine.createRound(Rules.buildSchedule(Rules.seeded(match.seed), type), (kind) => {
       Engine.catchFeedback(kind);
       $('hud-score').textContent = String(round.score);
-    });
+    }, type);
     round.time = (Live.now() - match.startAt) / 1000;
     if (saved) round.restore(Live.unpackCaught(saved.c));
     if (round.time > 0) round.skipTo(round.time);
@@ -53,7 +54,7 @@
   function tick(dt) {
     const { round, match } = play;
     // The clock follows the server, so both players and the big screen stay together.
-    const target = Math.min(Rules.ROUND_SECONDS, (Live.now() - match.startAt) / 1000);
+    const target = Math.min(round.seconds, (Live.now() - match.startAt) / 1000);
     if (round.time < 0) {
       round.time = Math.min(target, 0);
       round.moveSleigh(dt);
@@ -79,7 +80,7 @@
     }
 
     play.unsent += dt;
-    if (round.time >= Rules.ROUND_SECONDS) {
+    if (round.time >= round.seconds) {
       play.finished = true;
       play.endedAt = Live.now();
       send(true);
@@ -94,7 +95,7 @@
     if (play.finished) return 'Time’s up!';
     if (play.round.time >= 0) return '';
     const count = Math.ceil(-play.round.time / Engine.COUNT_STEP);
-    return count > 3 ? 'Get ready' : String(Math.max(1, count));
+    return count > 3 ? (play.round.type === 'golden' ? 'Golden!' : 'Get ready') : String(Math.max(1, count));
   }
 
   let sinceFrame = 0;
@@ -274,7 +275,7 @@
     if (play && (!match || match.id !== play.match.id || (match.state !== 'running' && !play.finished))) {
       play = null; // the host stopped the match
     }
-    if (side && match.state === 'running' && starting !== match.id && Live.now() < match.startAt + 60000) {
+    if (side && match.state === 'running' && starting !== match.id && Live.now() < match.startAt + Rules.ROUNDS[Live.typeOf(match)].seconds * 1000) {
       starting = match.id;
       const saved = Live.now() > match.startAt ? (await room.child(`live/${match.id}/${uid}`).get()).val() : null;
       if (!(saved && saved.done)) { startRound(match, saved); return; }
@@ -294,14 +295,20 @@
     }
     const side = mySide(match);
     const called = side && match.state === 'waiting';
-    const ready = called && me.ready === match.id;
+    const ready = called && me.ready === Live.readyMark(match);
     if (screen === 'switch' && !called) return; // leave the list open unless it is their turn
     $('switch').hidden = Boolean(called);
     let text = team ? 'You’re in. Keep this page open. It will tell you when it’s your turn.' : 'You’re in. The host will give you a team.';
     if (result) text = `You scored ${result.score}. Watch the big screen for the leaderboard.`;
+    const golden = side && Live.typeOf(match) === 'golden';
+    const other = side && match[side === 'a' ? 'b' : 'a'];
     if (called) {
-      const other = match[side === 'a' ? 'b' : 'a'].name;
-      text = ready ? `You’re playing ${other}. It starts any moment.` : `You’re up, against ${other}!`;
+      text = ready ? `You’re playing ${other.name}. It starts any moment.` : `You’re up, against ${other.name}!`;
+      if (golden) text += ' Golden Round: 30 seconds, top speed. Golden presents are worth 50, and there’s a lot more coal!';
+    } else if (golden && match.state === 'finished') {
+      const [mine, theirs] = [match[side].score || 0, other.score || 0];
+      text = mine === theirs ? `The Golden Round is a draw, ${mine} each. Stay ready to play it again!`
+        : `You ${mine > theirs ? 'won' : 'lost'} the Golden Round, ${mine} to ${theirs}.`;
     }
     $('lobby-text').textContent = text;
     $('ready').hidden = !called || ready;
@@ -310,7 +317,7 @@
 
   $('ready').addEventListener('click', () => {
     Sound.unlock(); // phones only allow sound after a tap
-    if (known.match) room.child(`players/${uid}/ready`).set(known.match.id).catch(() => {});
+    if (known.match) room.child(`players/${uid}/ready`).set(Live.readyMark(known.match)).catch(() => {});
   });
 
   // A phone that already joined goes straight back in after a reload.

@@ -50,6 +50,8 @@ These values identify the project and are not passwords. The rules from step 3 d
    - **Sharing a phone:** tap **Someone else is playing on this phone**, then **New player**. Everyone keeps their own score. Switch to the right person before you call them. **Shared phones** on the Players tab lists who shares a phone, and marks two people on the same team.
 5. When both have tapped **I'm ready** on their phones, click **Start**.
 
+**If teams tie at the end,** the Leaderboard shows **Play a Golden Round**. Click it, choose one champion from each tied team, then call and start them as usual. It settles the tie without changing any scores. If a phone never shows as ready, reload the page on it.
+
 Use the same browser on the laptop all evening. The room belongs to it, and it finds the room again after a reload.
 
 After a rehearsal, use **Clear all scores**. Players and teams stay.

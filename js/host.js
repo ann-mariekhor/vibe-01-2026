@@ -19,7 +19,7 @@
   let db;
   let uid;
   let room = null;
-  const data = { teams: {}, players: {}, assign: {}, results: {}, devices: {}, match: null };
+  const data = { teams: {}, players: {}, assign: {}, results: {}, devices: {}, golden: {}, match: null };
 
   // ---------- views ----------
   let current = 'start';
@@ -163,8 +163,15 @@
   }
   $('suggest').addEventListener('click', suggest);
 
+  function setKind(kind, note = '') {
+    $('kind').value = kind;
+    $('suggest').hidden = kind === 'golden'; // each team chooses its own champion
+    $('next-note').textContent = note || (kind === 'golden' ? 'Choose one champion from each tied team.' : '');
+  }
+  $('kind').addEventListener('change', () => { $('kind').blur(); setKind($('kind').value); });
+
   $('clear-results').addEventListener('click', () => {
-    if (window.confirm('Set every score back to nothing? Players and teams stay.')) room.child('results').remove();
+    if (window.confirm('Set every score back to nothing? Players and teams stay.')) room.update({ results: null, golden: null });
   });
   $('end-room').addEventListener('click', async () => {
     if (!window.confirm('Delete this room, with every name and score? This cannot be undone.')) return;
@@ -187,13 +194,13 @@
     }];
   }));
 
-  function callPlayers(a, b) {
+  function callPlayers(a, b, type) {
     const person = (id) => ({ uid: id, name: data.players[id].name, team: data.assign[id] });
     const id = room.child('match').push().key;
     show('match');
     return room.update({
       live: null, // only the newest match is kept
-      match: { id, state: 'waiting', seed: 1 + Math.floor(Math.random() * 2147483645), a: person(a), b: person(b) },
+      match: { id, type, state: 'waiting', seed: 1 + Math.floor(Math.random() * 2147483645), a: person(a), b: person(b) },
     });
   }
 
@@ -203,7 +210,13 @@
       : a === b ? 'Choose two different players.'
         : data.assign[a] === data.assign[b] ? 'They are on the same team. Choose players from different teams.' : '';
     $('next-note').textContent = note;
-    if (!note) callPlayers(a, b);
+    if (note) return;
+    const type = $('kind').value;
+    if (type === 'golden') {
+      const [x, y] = [a, b].map((id) => Standings.teamTotals(data).find((t) => t.id === data.assign[id]));
+      if (x.total !== y.total && !window.confirm(`${x.name} and ${y.name} are not tied, so this will not change the leaderboard. Play it anyway?`)) return;
+    }
+    callPlayers(a, b, type);
   });
   $('start').addEventListener('click', () => {
     room.child('match').update({ state: 'running', startAt: Live.now() + START_IN });
@@ -215,9 +228,9 @@
   });
   $('again').addEventListener('click', () => {
     const { a, b } = data.match;
-    if (data.players[a.uid] && data.players[b.uid]) callPlayers(a.uid, b.uid);
+    if (data.players[a.uid] && data.players[b.uid]) callPlayers(a.uid, b.uid, Live.typeOf(data.match));
   });
-  $('next-match').addEventListener('click', () => { show('lobby'); suggest(); });
+  $('next-match').addEventListener('click', () => { setKind('normal'); show('lobby'); suggest(); });
   $('see-board').addEventListener('click', () => show('board'));
 
   // A new match, or the same one after this page was reloaded.
@@ -229,8 +242,9 @@
     following = match ? match.id : null;
     for (const side of Object.values(sides)) side.replay = side.last = null;
     if (!match) return;
-    const schedule = Rules.buildSchedule(Rules.seeded(match.seed));
-    for (const side of Object.values(sides)) side.replay = Engine.createReplay(schedule);
+    const type = Live.typeOf(match);
+    const schedule = Rules.buildSchedule(Rules.seeded(match.seed), type);
+    for (const side of Object.values(sides)) side.replay = Engine.createReplay(schedule, type);
     room.child(`live/${match.id}`).on('value', (s) => {
       const live = s.val() || {};
       for (const key of ['a', 'b']) {
@@ -248,8 +262,10 @@
     const { match } = data;
     if (!match || !match.startAt || match.id !== following) return;
     const { a, b } = sides;
+    const golden = Live.typeOf(match) === 'golden';
+    const { seconds } = Rules.ROUNDS[Live.typeOf(match)];
     const bothDone = [a, b].every((s) => s.last && s.last.done);
-    if (match.state === 'running' && !bothDone && Live.now() < match.startAt + Rules.ROUND_SECONDS * 1000 + GIVE_UP) return;
+    if (match.state === 'running' && !bothDone && Live.now() < match.startAt + seconds * 1000 + GIVE_UP) return;
     if (match.state === 'waiting') return;
     const changes = {};
     for (const key of ['a', 'b']) {
@@ -261,10 +277,16 @@
       if (match.state === 'running' || (!lost && now !== score)) {
         changes[`match/${key}/score`] = now;
         changes[`match/${key}/lost`] = lost;
-        if (now !== null && data.players[who]) changes[`results/${who}`] = { score: now, at: Live.now() };
+        match[key].score = now;
+        if (!golden && now !== null && data.players[who]) changes[`results/${who}`] = { score: now, at: Live.now() };
       }
     }
     if (!Object.keys(changes).length) return;
+    const lead = (match.a.score || 0) - (match.b.score || 0);
+    if (golden && lead) {
+      // Only settles the tie. Team totals and the players' own scores stay as they are.
+      changes[`golden/${Standings.pairKey(match.a.team, match.b.team)}`] = match[lead > 0 ? 'a' : 'b'].team;
+    }
     changes['match/state'] = 'finished';
     match.state = 'finished'; // so this is not sent twice while it is on its way
     room.update(changes);
@@ -273,14 +295,18 @@
 
   const isReady = (key) => {
     const player = data.players[data.match[key].uid];
-    return Boolean(player && player.online && player.ready === data.match.id);
+    return Boolean(player && player.online && player.ready === Live.readyMark(data.match));
   };
 
-  function resultText({ a, b }) {
+  function resultText({ a, b, type }) {
     const lost = [a, b].filter((p) => p.lost)
       .map((p) => (p.score == null ? `${p.name}’s phone sent no score.` : `${p.name}’s phone lost connection. Last score seen: ${p.score}.`));
     const [x, y] = [a.score ?? 0, b.score ?? 0];
-    const winner = x === y ? 'It’s a draw!' : `${(x > y ? a : b).name} wins by ${Math.abs(x - y)}!`;
+    const best = x > y ? a : b;
+    const team = data.teams[best.team];
+    const winner = type === 'golden'
+      ? (x === y ? 'It’s a draw! Play it again with “Same players again”.' : `${best.name} wins the Golden Round${team ? ` for ${team.name}` : ''}!`)
+      : (x === y ? 'It’s a draw!' : `${best.name} wins by ${Math.abs(x - y)}!`);
     return [winner, ...lost].join(' ');
   }
 
@@ -289,6 +315,9 @@
     $('no-match').hidden = Boolean(match);
     for (const node of document.querySelectorAll('#view-match .side, #view-match .middle')) node.hidden = !match;
     if (!match) return;
+    const golden = Live.typeOf(match) === 'golden';
+    $('view-match').classList.toggle('golden', golden);
+    $('match-label').textContent = golden ? 'Golden Round' : 'Time';
     for (const key of ['a', 'b']) {
       sides[key].name.textContent = match[key].name;
       pill(sides[key].team, data.teams[match[key].team]);
@@ -316,21 +345,23 @@
     const { match } = data;
     if (current !== 'match') return;
     const time = match && match.startAt ? (Live.now() - match.startAt) / 1000 - SHOW_BEHIND : null;
+    const type = Live.typeOf(match);
+    const { seconds } = Rules.ROUNDS[type];
     let banner = '';
     if (time !== null && time < 0) {
       const count = Math.ceil(-time / Engine.COUNT_STEP);
-      banner = count > 3 ? 'Get ready' : String(count);
+      banner = count > 3 ? (type === 'golden' ? 'Golden!' : 'Get ready') : String(count);
     }
     for (const key of ['a', 'b']) {
       const { view, replay, points } = sides[key];
       view.snow(dt);
-      if (replay && time !== null && time >= 0) replay.showAt(Math.min(time, Rules.ROUND_SECONDS), dt);
+      if (replay && time !== null && time >= 0) replay.showAt(Math.min(time, seconds), dt);
       view.draw(match ? replay : null, banner);
       if (!match) continue;
       const score = match.state === 'finished' ? match[key].score ?? 0 : replay ? replay.score : 0;
       if (points.textContent !== String(score)) points.textContent = String(score);
     }
-    const left = String(time === null ? Rules.ROUND_SECONDS : Engine.secondsLeft({ time }));
+    const left = String(time === null ? seconds : Engine.secondsLeft({ time, seconds }));
     if ($('match-time').textContent !== left) $('match-time').textContent = left;
   }
   let sinceFrame = 0;
@@ -348,11 +379,18 @@
   // Equal scores share a rank: 1, 2, 2, 4.
   const rankOf = (list, value) => 1 + list.filter((other) => other > value).length;
 
+  function tieNote(group) {
+    const names = group.map((t) => t.name).join(' and ');
+    const play = el('button', { type: 'button', className: 'primary', textContent: 'Play a Golden Round' });
+    play.addEventListener('click', () => { show('lobby'); setKind('golden', `${names} are tied. Choose one champion from each.`); });
+    return el('div', {}, el('p', { textContent: `${names} are tied.` }), play);
+  }
+
   function renderBoard() {
     const teams = Standings.teamTotals(data);
-    const totals = teams.map((t) => t.total);
+    $('ties').replaceChildren(...Standings.tiedTeams(data).map(tieNote));
     $('team-board').replaceChildren(...teams.map((t) =>
-      boardRow(rankOf(totals, t.total), t.name, t, `${t.played} of ${t.members} played`, t.total)));
+      boardRow(t.rank, t.name, t, `${t.played} of ${t.members} played${t.goldenWins ? ', won the Golden Round' : ''}`, t.total)));
     const people = Standings.individuals(data);
     const scores = people.map((p) => p.score ?? -1);
     $('player-board').replaceChildren(...people.map((p) => {
@@ -375,7 +413,7 @@
     $('join-code').textContent = $('bar-code').textContent = code;
     $('bar-code').textContent = `Code ${code}`;
 
-    for (const key of ['teams', 'players', 'assign', 'results', 'devices']) {
+    for (const key of ['teams', 'players', 'assign', 'results', 'devices', 'golden']) {
       room.child(key).on('value', (s) => { data[key] = s.val() || {}; render(); });
     }
     room.child('match').on('value', (s) => { data.match = s.val(); followMatch(); render(); settle(); });

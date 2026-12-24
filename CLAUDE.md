@@ -22,7 +22,7 @@ To test the live mode without the real database, run the Firebase emulator with 
 | `js/check.js` | Tells a phone that is too old for the game. Loads first and uses only very old JavaScript |
 | `js/rules.js` | Points, difficulty, item schedule. No browser code |
 | `js/scores.js` | One-phone leaderboard storage. No browser code |
-| `js/standings.js` | Live team totals, rankings, next pair and shared phones. No browser code |
+| `js/standings.js` | Live team totals, rankings, next pair, ties and shared phones. No browser code |
 | `js/art.js` | All drawing |
 | `js/sound.js` | Synthesised sounds and the mute setting |
 | `js/engine.js` | One round: movement, catching, drawing, steering. Shared by all pages |
@@ -46,7 +46,7 @@ Scripts load in the order listed in each page and share globals: `Rules`, `Score
 - **Relative paths only.** GitHub Pages serves the site from `/vibe-01-2026/`, so `/js/game.js` would break.
 - **No secrets and no personal data in the repo.** It is meant to be public.
 - **No outside requests** from the one-phone game. The live pages talk to Firebase only. No CDNs, web fonts or analytics.
-- **Phones and host must match.** Both build the round from the same seed, so any change to `rules.js` or to what is sent needs a higher `VERSION` in `live.js`. Phones on old code are then told to reload.
+- **Phones and host must match.** Both build the round from the same seed, so any change to `rules.js` or to what is sent needs a higher `VERSION` in `live.js`. Phones on old code are then told to reload. A higher `VERSION` also closes rooms that are already open. For a new kind of round, use a ready mark that old code does not send instead, as `Live.readyMark` does.
 - **The database rules are the security.** The site is public, so never rely on the page to stop someone. After changing `database.rules.json`, test it and publish it in the console.
 
 ## Publishing

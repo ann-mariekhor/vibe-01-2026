@@ -4,7 +4,7 @@
 
   const RULES = {
     ROUND_SECONDS: 60,
-    POINTS: { present: 10, coal: -20, snowflake: 50 },
+    POINTS: { present: 10, coal: -20, snowflake: 50, golden: 50 },
     FIELD_WIDTH: 400,     // game units; the drawing scales these to the screen
     EDGE_MARGIN: 34,
     SLEIGH_Y: 0.76,       // fraction of the screen height
@@ -28,13 +28,23 @@
     { from: 40, to: 60, presents: 40, coal: 20, snowflakes: 6, batches: 10, fall: 1.6, float: 3.2, maxStep: 290, uneven: 0.16 },
   ];
 
+  // The tiebreaker: half as long, at top speed from the start, with golden presents and far more
+  // coal. A perfect score is also 1500: 30 presents, 20 golden presents and 4 snowflakes.
+  const GOLDEN_STAGES = [
+    { from: 0, to: 30, presents: 30, golden: 20, coal: 40, snowflakes: 4, batches: 10, fall: 1.6, float: 3.2, maxStep: 290, uneven: 0.16 },
+  ];
+
+  // finaleAt: a snowflake is the last item, landing at this second.
+  const ROUNDS = {
+    normal: { seconds: RULES.ROUND_SECONDS, finaleAt: RULES.FINALE_AT, stages: STAGES },
+    golden: { seconds: 30, finaleAt: 29.5, stages: GOLDEN_STAGES },
+  };
+
   // Random numbers that repeat for the same seed, so two phones can build the same round.
   function seeded(seed) {
     let s = seed;
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
   }
-
-  const LAST_STAGE = STAGES[STAGES.length - 1];
 
   function shuffle(list, rng) {
     for (let i = list.length - 1; i > 0; i--) {
@@ -63,10 +73,10 @@
   }
 
   // When each item of a stage reaches the sleigh.
-  function landingTimes(stage, count, rng) {
+  function landingTimes(stage, finaleAt, count, rng) {
     // The first item needs time to fall, and the last must leave room for the final snowflake.
     const from = Math.max(stage.from, stage.fall * RULES.SLEIGH_Y + 0.1);
-    const to = Math.min(stage.to, RULES.FINALE_AT - 0.4);
+    const to = Math.min(stage.to, finaleAt - 0.4);
     const gap = (to - from) / count;
     return Array.from({ length: count }, (_, i) =>
       from + (i + 0.5 + (rng() * 2 - 1) * stage.uneven) * gap);
@@ -78,6 +88,7 @@
       const batch = [
         ...Array(stage.presents / stage.batches).fill('present'),
         ...Array(stage.coal / stage.batches).fill('coal'),
+        ...Array((stage.golden || 0) / stage.batches).fill('golden'),
       ];
       kinds.push(...shuffle(batch, rng));
     }
@@ -98,20 +109,22 @@
   // The full list of falling items for one round, in the order they appear. Positions and order
   // are random, but the number of each kind is the same every round, so scores can be compared
   // fairly: 100 presents and 10 snowflakes make a perfect score of 1500.
-  function buildSchedule(rng = Math.random) {
+  function buildSchedule(rng = Math.random, type = 'normal') {
+    const { stages, finaleAt } = ROUNDS[type];
+    const lastStage = stages[stages.length - 1];
     let landings = [];
-    for (const stage of STAGES) {
-      const isLast = stage === LAST_STAGE;
+    for (const stage of stages) {
+      const isLast = stage === lastStage;
       let tried;
       do {
         const kinds = stageKinds(stage, stage.snowflakes - (isLast ? 1 : 0), rng);
-        const times = landingTimes(stage, kinds.length, rng);
+        const times = landingTimes(stage, finaleAt, kinds.length, rng);
         tried = landings.concat(times.map((land, i) => ({ land, kind: kinds[i], stage })));
       } while (!flashIsSafe(tried)); // reshuffle until the coal is spread out enough
       landings = tried;
     }
     // The last snowflake of the round falls on its own, to end it.
-    landings.push({ land: RULES.FINALE_AT, kind: 'snowflake', stage: LAST_STAGE });
+    landings.push({ land: finaleAt, kind: 'snowflake', stage: lastStage });
 
     let prev = null;
     let beforePrev = null;
@@ -139,7 +152,7 @@
   const isCaught = (kind, dx) =>
     Math.abs(dx) <= (kind === 'coal' ? RULES.COAL_REACH : RULES.PRESENT_REACH);
 
-  const api = { ...RULES, STAGES, seeded, buildSchedule, xAt, applyCatch, isCaught };
+  const api = { ...RULES, STAGES, ROUNDS, seeded, buildSchedule, xAt, applyCatch, isCaught };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Rules = api;
 })(this);

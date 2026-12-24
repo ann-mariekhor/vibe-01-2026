@@ -1,0 +1,162 @@
+:root {
+  --night: #24406f;
+  --ink: #1d2b45;
+  --snow: #fffaf3;
+  --berry: #c22f3d;
+  --berry-dark: #94202c;
+  --quiet: #55637c;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--night);
+  color: var(--ink);
+  font: 17px/1.4 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* touch-action stops the browser scrolling or zooming while a finger steers. */
+body {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Portrait play area. On wide screens it is centred, so every device gets a similar shape. */
+#stage {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  width: min(100vw, 62vh);
+  width: min(100vw, 62dvh);
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+#canvas { display: block; width: 100%; height: 100%; }
+
+#hud {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 18px;
+  right: 18px;
+  display: flex;
+  justify-content: space-between;
+  color: var(--snow);
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgb(20 35 65 / .55);
+}
+.stat { display: flex; flex-direction: column; min-width: 5rem; }
+.stat.right { text-align: right; }
+.label { font-size: 15px; font-weight: 600; }
+.value { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+#hud-time.low { color: #ffd76a; }
+
+button {
+  font: inherit;
+  font-weight: 700;
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible, input:focus-visible { outline: 3px solid #ffc94d; outline-offset: 2px; }
+
+#mute {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 8px);
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 0 14px;
+  background: rgb(20 35 65 / .45);
+  color: var(--snow);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.panel {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 400px;
+  max-height: calc(100% - 136px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: 0 auto;
+  padding: 22px 20px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  background: var(--snow);
+  border-radius: 22px;
+  text-align: center;
+}
+.panel h1, .panel h2 { margin: 0 0 8px; line-height: 1.1; font-weight: 800; text-wrap: balance; }
+.panel h1 { font-size: 36px; color: var(--berry); }
+.panel h2 { font-size: 28px; }
+.panel p { margin: 0 0 16px; text-wrap: balance; }
+
+.primary, .secondary { display: block; width: 100%; }
+.primary { background: var(--berry); color: #fff; font-size: 20px; min-height: 56px; }
+.primary:active { background: var(--berry-dark); }
+.secondary { margin-top: 6px; background: none; color: var(--ink); }
+.secondary:active { background: rgb(29 43 69 / .08); }
+
+.key { display: flex; justify-content: center; gap: 28px; margin: 0 0 18px; padding: 0; list-style: none; }
+.key li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.key-icon { width: 48px; height: 48px; }
+
+#name-form label { display: block; margin-bottom: 10px; font-weight: 700; }
+/* 16px or larger stops iPhone Safari zooming in on the field. */
+#name {
+  width: 100%;
+  min-height: 52px;
+  margin-bottom: 10px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 18px;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid #8794ac;
+  border-radius: 14px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#name::placeholder { color: var(--quiet); opacity: 1; }
+#name-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; }
+#name-chips:empty { display: none; }
+#name-chips button { min-height: 44px; padding: 0 14px; background: #e3eaf5; color: var(--ink); }
+
+#scores-list { margin: 0 0 16px; padding: 0; list-style: none; text-align: left; }
+#scores-list li { display: flex; gap: 12px; padding: 7px 10px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+#scores-list .rank { width: 1.6em; color: var(--quiet); }
+#scores-list .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#scores-list .pts { font-weight: 800; }
+#scores-list li.mine { background: #ffe6ad; }
+#scores-list li.mine .rank { color: var(--ink); }
+
+/* Phones held sideways: use the height, not the margins. */
+@media (max-height: 480px) {
+  .panel { max-height: calc(100% - 64px); top: 56px; transform: none; padding: 12px 14px; font-size: 15px; }
+  .panel h1 { font-size: 20px; }
+  .panel h2 { font-size: 22px; }
+  .panel p, .key { margin-bottom: 8px; }
+  .key { gap: 14px; }
+  .key-icon { width: 34px; height: 34px; }
+  .primary { min-height: 48px; }
+  .secondary { margin-top: 0; }
+  .value { font-size: 28px; }
+}

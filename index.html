@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Catch the presents</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Slide your finger to move Santa's sleigh. Catch presents and dodge coal for 60 seconds.">
+  <meta name="theme-color" content="#24406f">
+  <meta name="apple-mobile-web-app-title" content="Presents">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-180.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="stage">
+    <canvas id="canvas" aria-label="Game area"></canvas>
+
+    <div id="hud" hidden>
+      <div class="stat"><span class="label">Score</span><span id="hud-score" class="value">0</span></div>
+      <div class="stat right"><span class="label">Time</span><span id="hud-time" class="value">60</span></div>
+    </div>
+
+    <button id="mute" type="button">Sound: on</button>
+
+    <section id="panel-menu" class="panel">
+      <h1>Catch the presents</h1>
+      <p>Slide your finger to move the sleigh. You have 60 seconds.</p>
+      <ul class="key">
+        <li><canvas class="key-icon" data-kind="present" width="96" height="96"></canvas><span>Present <b>+10</b></span></li>
+        <li><canvas class="key-icon" data-kind="coal" width="96" height="96"></canvas><span>Coal <b>−20</b></span></li>
+      </ul>
+      <button id="play" class="primary" type="button">Play</button>
+      <button id="show-scores" class="secondary" type="button">Leaderboard</button>
+    </section>
+
+    <section id="panel-paused" class="panel" hidden>
+      <h2>Paused</h2>
+      <p>The clock has stopped.</p>
+      <button id="resume" class="primary" type="button">Continue</button>
+    </section>
+
+    <section id="panel-over" class="panel" hidden>
+      <h2>You scored <span id="final-score">0</span></h2>
+      <p id="final-detail"></p>
+      <form id="name-form" autocomplete="off">
+        <label for="name">You made the top 10. Who played?</label>
+        <div id="name-chips"></div>
+        <input id="name" type="text" maxlength="12" required enterkeyhint="done" autocapitalize="words" spellcheck="false" placeholder="First name or nickname">
+        <button class="primary" type="submit">Save score</button>
+        <button id="skip" class="secondary" type="button">Skip</button>
+      </form>
+    </section>
+
+    <section id="panel-scores" class="panel" hidden>
+      <h2>Leaderboard</h2>
+      <p id="scores-note"></p>
+      <ol id="scores-list"></ol>
+      <button id="play-again" class="primary" type="button">Play</button>
+      <button id="clear-scores" class="secondary" type="button">Clear scores</button>
+    </section>
+
+    <noscript><section class="panel"><p>This game needs JavaScript. Turn it on and reload the page.</p></section></noscript>
+  </main>
+
+  <script src="js/rules.js"></script>
+  <script src="js/scores.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

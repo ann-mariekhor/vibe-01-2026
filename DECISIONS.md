@@ -1,0 +1,51 @@
+# Decisions
+
+Newest at the bottom. "Owner" means the project owner chose it. "Default" means it was picked while building version 1 and is open to change.
+
+## 1. A web page, not an app (Owner, 2026-12-24)
+
+It has to work on any phone with no app store. Players open a link.
+
+## 2. Scores saved on the device for version 1 (Owner, 2026-12-24)
+
+The top 10 is kept in the browser's `localStorage`. Each phone has its own leaderboard, so for a family contest, pass one phone around.
+
+Known limits:
+
+- Clearing browser data deletes the scores.
+- Safari can delete a site's saved data after 7 days of use without a visit to it. Sites added to the Home Screen are exempt. Source: [WebKit](https://webkit.org/tracking-prevention/).
+
+## 3. Shared leaderboard later (Owner, 2026-12-24)
+
+The long-term plan is one leaderboard across phones. Version 1 prepares for it: all storage sits behind `js/scores.js`, and its methods are already async.
+
+To decide before building it:
+
+- **Where scores live.** GitHub Pages only serves files, so this needs a separate online database or small server.
+- **Who can post.** A public page can be sent fake scores. A family code would keep strangers out.
+- **What names are stored.** They would leave the phone, and some players may be children. Use nicknames and have a way to delete them.
+- **What happens to scores already on phones.** Start fresh, or upload them.
+
+## 4. Plain HTML, CSS and JavaScript (Default, 2026-12-24)
+
+No framework, build step or dependencies. The files in the repo are the files that run, which suits a learning project and GitHub Pages.
+
+## 5. Scoring: present +10, coal −20, never below 0 (Default, 2026-12-24)
+
+Coal costs two presents, so dodging matters. Missing a present costs nothing. The floor of 0 keeps it friendly for young players.
+
+## 6. Every round is equally hard (Default, 2026-12-24)
+
+Each round drops 66 presents and 30 coal, so the best possible score is always 660. Only positions and order change. Items fall faster and closer together as the clock runs down. Fall speed is set per screen height, so phone size gives no advantage.
+
+## 7. The sleigh goes to the finger (Default, 2026-12-24)
+
+Touch anywhere and the sleigh moves to that side-to-side position. There is space under the sleigh so the finger does not cover it.
+
+## 8. The clock stops if you leave (Default, 2026-12-24)
+
+A call or a switch to another app pauses the round. Continue gives a new 3-2-1 count.
+
+## 9. Art and sound are made in code (Default, 2026-12-24)
+
+Nothing to download or license, and the game looks the same on every phone. Emoji were avoided because they differ between phones.

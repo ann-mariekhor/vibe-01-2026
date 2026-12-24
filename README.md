@@ -1,2 +1,23 @@
-# vibe-01-2026
-Learning project for a vibecoded web app or website
+# Catch the presents
+
+A web game for any phone. Slide your finger to move Santa's sleigh, catch presents and dodge coal for 60 seconds.
+
+- Present: +10
+- Coal: −20 (the score never goes below 0)
+- The top 10 scores are saved on the phone you play on
+
+## Play
+
+Once GitHub Pages is on: https://ann-mariekhor.github.io/vibe-01-2026/
+
+On a computer, open `index.html` in a browser. Steer with the mouse or the arrow keys.
+
+## Develop
+
+There is nothing to install or build. Run the tests with Node 22 or later:
+
+```bash
+node --test
+```
+
+See [DECISIONS.md](DECISIONS.md) for why it works this way, and [CLAUDE.md](CLAUDE.md) for working notes.

@@ -64,7 +64,7 @@ The flash is a single fade per coal. Coal is spread out so there are never more 
 | 20-40 | 33 | 15 | 2.1 s |
 | 40-60 | 44 | 20 | 1.6 s |
 
-The owner set the counts. The fall times are a default. An item counts in the stage in which it reaches the sleigh. The best possible score is now always 990 (1000 since decision 12).
+(Counts replaced by decision 13.) The owner set the counts. The fall times are a default. An item counts in the stage in which it reaches the sleigh. The best possible score is now always 990 (1000 since decision 12).
 
 No three items in a row form a line, and items never bounce between two spots. The last stage has the widest jumps and the least regular timing.
 
@@ -72,8 +72,22 @@ The leaderboard starts again (storage key v2), because old scores had a maximum 
 
 ## 12. A snowflake to finish, for a perfect 1000 (Owner, 2026-12-24)
 
-One sparkling blue snowflake worth +10 falls as the last item of every round and reaches the sleigh half a second before time runs out. 99 presents plus the snowflake make 1000.
+(Points and number replaced by decision 13.) One sparkling blue snowflake worth +10 falls as the last item of every round and reaches the sleigh half a second before time runs out. 99 presents plus the snowflake make 1000.
 
 Gold was tried and dropped in favour of blue with more sparkle.
 
 It lands on its own, about half a second after the last present or coal. The leaderboard starts again (storage key v3), because the best possible score changed.
+
+## 13. Snowflakes among the presents, for a possible 1500 (Owner, 2026-12-24)
+
+| Seconds | Presents (+10) | Coal (−20) | Snowflakes (+50) | Presents and coal cross in | Snowflakes cross in |
+|---|---|---|---|---|---|
+| 0-20 | 25 | 10 | 0 | 2.7 s | - |
+| 20-40 | 35 | 15 | 4 | 2.1 s | 3.7 s |
+| 40-60 | 40 | 20 | 6 | 1.6 s | 3.2 s |
+
+The owner set the counts and points, and asked for snowflakes to float down more slowly. A perfect score is possible but not expected.
+
+Defaults: the fall times, a gentle side-to-side sway, and one snowflake in each part of a stage so they are spread out. The last of the ten still ends the round (decision 12). Snowflakes are drawn behind other items so they never hide coal.
+
+The leaderboard starts again (storage key v4).

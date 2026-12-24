@@ -4,27 +4,29 @@
 
   const RULES = {
     ROUND_SECONDS: 60,
-    POINTS: { present: 10, coal: -20, snowflake: 10 },
+    POINTS: { present: 10, coal: -20, snowflake: 50 },
     FIELD_WIDTH: 400,     // game units; the drawing scales these to the screen
     EDGE_MARGIN: 34,
     SLEIGH_Y: 0.76,       // fraction of the screen height
-    PRESENT_REACH: 48,    // half-width in which the sleigh catches a present or the snowflake
+    PRESENT_REACH: 48,    // half-width in which the sleigh catches a present or snowflake
     COAL_REACH: 36,       // smaller, so near misses with coal are forgiven
-    SNOWFLAKE_AT: 59.5,   // the one snowflake is the last item, landing at this second
+    FINALE_AT: 59.5,      // a snowflake is the last item, landing at this second
+    SWAY: 26,             // how far snowflakes drift to each side
     MIN_STEP: 70,         // smallest sideways gap between one item and the next
   };
 
   // The round gets faster at 20 and 40 seconds. Items count in the stage they reach the sleigh.
   //   fall:    seconds to cross the screen. It is per screen height, so tall and short phones
   //            are equally hard
+  //   float:   the same for snowflakes, which drift down more slowly
+  //   batches: presents and coal are dealt in this many equal batches, so coal never bunches up
   //   maxStep: largest sideways gap between one item and the next
   //   uneven:  how irregular the timing is. 0 is a steady beat
   const STAGES = [
-    { from: 0, to: 20, presents: 22, coal: 10, fall: 2.7, maxStep: 210, uneven: 0.08 },
-    { from: 20, to: 40, presents: 33, coal: 15, fall: 2.1, maxStep: 240, uneven: 0.1 },
-    { from: 40, to: 60, presents: 44, coal: 20, fall: 1.6, maxStep: 290, uneven: 0.16 },
+    { from: 0, to: 20, presents: 25, coal: 10, snowflakes: 0, batches: 5, fall: 2.7, float: 4.2, maxStep: 210, uneven: 0.08 },
+    { from: 20, to: 40, presents: 35, coal: 15, snowflakes: 4, batches: 5, fall: 2.1, float: 3.7, maxStep: 240, uneven: 0.1 },
+    { from: 40, to: 60, presents: 40, coal: 20, snowflakes: 6, batches: 10, fall: 1.6, float: 3.2, maxStep: 290, uneven: 0.16 },
   ];
-  const BATCH = 16; // every 16 items hold 11 presents and 5 coal, so coal never bunches up
 
   function shuffle(list, rng) {
     for (let i = list.length - 1; i > 0; i--) {
@@ -35,9 +37,9 @@
   }
 
   // Picks a random spot that does not make a pattern with the two items before it.
-  function nextX(prev, beforePrev, maxStep, rng) {
+  function nextX(prev, beforePrev, maxStep, margin, rng) {
     const spots = [];
-    for (let x = RULES.EDGE_MARGIN; x <= RULES.FIELD_WIDTH - RULES.EDGE_MARGIN; x++) {
+    for (let x = margin; x <= RULES.FIELD_WIDTH - margin; x++) {
       if (prev !== null) {
         const step = Math.abs(x - prev);
         if (step < RULES.MIN_STEP || step > maxStep) continue;
@@ -53,22 +55,28 @@
   }
 
   // When each item of a stage reaches the sleigh.
-  function landingTimes(stage, rng) {
-    const count = stage.presents + stage.coal;
-    // The first item needs time to fall, and the last must leave room for the snowflake.
+  function landingTimes(stage, count, rng) {
+    // The first item needs time to fall, and the last must leave room for the final snowflake.
     const from = Math.max(stage.from, stage.fall * RULES.SLEIGH_Y + 0.1);
-    const to = Math.min(stage.to, RULES.SNOWFLAKE_AT - 0.4);
+    const to = Math.min(stage.to, RULES.FINALE_AT - 0.4);
     const gap = (to - from) / count;
     return Array.from({ length: count }, (_, i) =>
       from + (i + 0.5 + (rng() * 2 - 1) * stage.uneven) * gap);
   }
 
-  function stageKinds(stage, rng) {
+  function stageKinds(stage, snowflakes, rng) {
     const kinds = [];
-    const batches = (stage.presents + stage.coal) / BATCH;
-    for (let b = 0; b < batches; b++) {
-      const coal = stage.coal / batches;
-      kinds.push(...shuffle(Array.from({ length: BATCH }, (_, i) => (i < coal ? 'coal' : 'present')), rng));
+    for (let b = 0; b < stage.batches; b++) {
+      const batch = [
+        ...Array(stage.presents / stage.batches).fill('present'),
+        ...Array(stage.coal / stage.batches).fill('coal'),
+      ];
+      kinds.push(...shuffle(batch, rng));
+    }
+    // One snowflake somewhere in each equal part of the stage, so they are spread out.
+    const part = kinds.length / snowflakes;
+    for (let n = snowflakes - 1; n >= 0; n--) {
+      kinds.splice(Math.floor((n + 0.15 + rng() * 0.7) * part), 0, 'snowflake');
     }
     return kinds;
   }
@@ -79,35 +87,51 @@
     return coal.every((item, i) => i < 3 || item.land - coal[i - 3].land > 1.05);
   }
 
-  // The full list of falling items for one round. Positions and order are random, but the
-  // number of presents and coal is the same every round, so scores can be compared fairly.
-  // 99 presents and the snowflake make a perfect score of 1000.
+  // The full list of falling items for one round, in the order they appear. Positions and order
+  // are random, but the number of each kind is the same every round, so scores can be compared
+  // fairly: 100 presents and 10 snowflakes make a perfect score of 1500.
   function buildSchedule(rng = Math.random) {
     let landings = [];
     for (const stage of STAGES) {
+      const isLast = stage === STAGES.at(-1);
       let tried;
       do {
-        const kinds = stageKinds(stage, rng);
-        tried = landings.concat(landingTimes(stage, rng).map((land, i) => ({ land, kind: kinds[i], stage })));
+        const kinds = stageKinds(stage, stage.snowflakes - (isLast ? 1 : 0), rng);
+        const times = landingTimes(stage, kinds.length, rng);
+        tried = landings.concat(times.map((land, i) => ({ land, kind: kinds[i], stage })));
       } while (!flashIsSafe(tried)); // reshuffle until the coal is spread out enough
       landings = tried;
     }
-    landings.push({ land: RULES.SNOWFLAKE_AT, kind: 'snowflake', stage: STAGES.at(-1) });
+    // The last snowflake of the round falls on its own, to end it.
+    landings.push({ land: RULES.FINALE_AT, kind: 'snowflake', stage: STAGES.at(-1) });
 
     let prev = null;
     let beforePrev = null;
-    return landings.map(({ land, kind, stage }) => {
-      const x = nextX(prev, beforePrev, stage.maxStep, rng);
+    const items = landings.map(({ land, kind, stage }) => {
+      const floats = kind === 'snowflake';
+      const fall = floats ? stage.float : stage.fall;
+      const margin = floats ? RULES.EDGE_MARGIN + RULES.SWAY : RULES.EDGE_MARGIN;
+      // Falling at their own speed, snowflakes cannot line up with other items, so they only
+      // need to land away from the item before.
+      const x = nextX(prev, floats ? null : beforePrev, stage.maxStep, margin, rng);
       [beforePrev, prev] = [prev, x];
-      return { t: land - stage.fall * RULES.SLEIGH_Y, fall: stage.fall, kind, x };
+      return { t: land - fall * RULES.SLEIGH_Y, fall, kind, x };
     });
+    // Snowflakes set off earlier than the items they land between.
+    return items.sort((a, b) => a.t - b.t);
   }
+
+  // Where an item is from side to side. `crossed` is how far down the screen it is, 0 to 1.
+  // Snowflakes sway as they fall and arrive at the sleigh exactly on their x.
+  const xAt = (item, crossed) => (item.kind === 'snowflake'
+    ? item.x + RULES.SWAY * Math.sin((crossed - RULES.SLEIGH_Y) * 14)
+    : item.x);
 
   const applyCatch = (score, kind) => Math.max(0, score + RULES.POINTS[kind]);
   const isCaught = (kind, dx) =>
     Math.abs(dx) <= (kind === 'coal' ? RULES.COAL_REACH : RULES.PRESENT_REACH);
 
-  const api = { ...RULES, STAGES, buildSchedule, applyCatch, isCaught };
+  const api = { ...RULES, STAGES, buildSchedule, xAt, applyCatch, isCaught };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Rules = api;
 })(this);

@@ -149,8 +149,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid #ffc94d; outline-
 #scores-list li.mine { background: #ffe6ad; }
 #scores-list li.mine .rank { color: var(--ink); }
 
+/* Small phones: a four-digit score must not touch the sound button. */
+@media (max-width: 360px) {
+  .value { font-size: 30px; }
+}
+
 /* Phones held sideways: use the height, not the margins. */
 @media (max-height: 480px) {
+  /* The play area is too narrow for score, sound and time in one row. */
+  #hud:not([hidden]) + #mute { display: none; }
   .panel { max-height: calc(100% - 64px); top: 56px; transform: none; padding: 12px 14px; font-size: 15px; }
   .panel h1 { font-size: 20px; }
   .panel h2 { font-size: 22px; }

@@ -6,8 +6,8 @@
   'use strict';
 
   // The version goes up when old scores stop being comparable. Best possible score: v1 660,
-  // v2 990, v3 1000. Old scores stay on the phone under the old key but are not shown.
-  const KEY = 'catch-the-presents.scores.v3';
+  // v2 990, v3 1000, v4 1500. Old scores stay on the phone under the old key but are not shown.
+  const KEY = 'catch-the-presents.scores.v4';
   const LIMIT = 10;
   const NAME_MAX = 12;
 

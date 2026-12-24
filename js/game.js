@@ -59,7 +59,7 @@
       score: 0,
       presents: 0,
       coal: 0,
-      snowflake: false,
+      snowflakes: 0,
       countdown: 0,
       shake: 0,
       flash: 0,
@@ -81,7 +81,7 @@
     Sound.tick();
   }
 
-  function catchItem(item) {
+  function catchItem(item, x) {
     const before = round.score;
     round.score = Rules.applyCatch(round.score, item.kind);
     if (item.kind === 'coal') {
@@ -91,16 +91,16 @@
       Sound.coal();
       if (navigator.vibrate) navigator.vibrate(80); // Android only; iPhones ignore it
     } else {
-      if (item.kind === 'snowflake') round.snowflake = true;
+      if (item.kind === 'snowflake') round.snowflakes++;
       else round.presents++;
       Sound.present();
     }
     const change = round.score - before;
     round.popups.push({
-      x: item.x,
+      x,
       y: H * Rules.SLEIGH_Y - 50,
       age: 0,
-      bad: item.kind === 'coal',
+      kind: item.kind,
       text: item.kind === 'coal' ? (change ? `−${-change}` : 'Coal!') : `+${change}`,
     });
     $('hud-score').textContent = String(round.score);
@@ -125,8 +125,9 @@
     round.falling = round.falling.filter((item) => {
       const crossed = (round.time - item.t) / item.fall;
       const landed = crossed >= Rules.SLEIGH_Y && crossed <= Rules.SLEIGH_Y + 0.045;
-      if (landed && Rules.isCaught(item.kind, item.x - sleigh.x)) {
-        catchItem(item);
+      const x = Rules.xAt(item, crossed);
+      if (landed && Rules.isCaught(item.kind, x - sleigh.x)) {
+        catchItem(item, x);
         return false;
       }
       return crossed < 1.1;
@@ -206,12 +207,14 @@
     const inRound = !$('hud').hidden;
     if (!inRound || !round) return;
 
-    for (const item of round.falling) {
+    // Snowflakes go behind, so their glow never hides a piece of coal passing them.
+    const backToFront = [...round.falling].sort((a, b) => (b.kind === 'snowflake') - (a.kind === 'snowflake'));
+    for (const item of backToFront) {
       const crossed = (round.time - item.t) / item.fall;
       ctx.save();
-      ctx.translate(item.x, crossed * H - 20);
+      ctx.translate(Rules.xAt(item, crossed), crossed * H - 20);
       ctx.rotate(item.spin * Math.sin(crossed * 7) * 0.22);
-      // Only the snowflake uses the time, to sparkle. It holds still for reduced motion.
+      // Only snowflakes use the time, to sparkle. They hold still for reduced motion.
       Art[item.kind](ctx, item.colour, calm.matches ? 0 : round.time);
       ctx.restore();
     }
@@ -239,8 +242,11 @@
       ctx.globalAlpha = Math.min(1, (0.8 - p.age) * 4);
       const x = Math.min(W - 34, Math.max(34, p.x));
       const y = p.y - p.age * 60;
-      ctx.strokeStyle = p.bad ? '#fffaf3' : '#1d2b45';
-      ctx.fillStyle = p.bad ? '#94202c' : '#ffe08a';
+      const [edge, fill] = {
+        present: ['#1d2b45', '#ffe08a'], coal: ['#fffaf3', '#94202c'], snowflake: ['#1f5fa8', '#eafaff'],
+      }[p.kind];
+      ctx.strokeStyle = edge;
+      ctx.fillStyle = fill;
       ctx.strokeText(p.text, x, y);
       ctx.fillText(p.text, x, y);
     }
@@ -257,7 +263,7 @@
     $('final-detail').textContent = [
       `Presents caught: ${round.presents}.`,
       `Coal hit: ${round.coal}.`,
-      `Snowflake: ${round.snowflake ? 'caught' : 'missed'}.`,
+      `Snowflakes: ${round.snowflakes}.`,
     ].map((part) => part.replaceAll(' ', '\u00a0')).join(' '); // lines only break between the parts
     const { score } = round;
     if (!(await store.qualifies(score))) {

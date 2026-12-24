@@ -72,6 +72,8 @@ The leaderboard starts again (storage key v2), because old scores had a maximum 
 
 ## 12. A snowflake to finish, for a perfect 1000 (Owner, 2026-12-24)
 
-One golden snowflake worth +10 falls as the last item of every round and reaches the sleigh half a second before time runs out. 99 presents plus the snowflake make 1000.
+One sparkling blue snowflake worth +10 falls as the last item of every round and reaches the sleigh half a second before time runs out. 99 presents plus the snowflake make 1000.
+
+Gold was tried and dropped in favour of blue with more sparkle.
 
 It lands on its own, about half a second after the last present or coal. The leaderboard starts again (storage key v3), because the best possible score changed.

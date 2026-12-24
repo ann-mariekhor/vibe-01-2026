@@ -62,11 +62,53 @@
     c.beginPath(); c.moveTo(5, -2); c.lineTo(14, -2); c.lineTo(10, 9); c.lineTo(1, 7); c.closePath(); c.fill();
   }
 
-  // Golden, and bigger than the background snow. The dark edge shows it against the pale horizon.
-  function snowflake(c) {
+  function star(c, x, y, size) {
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const r = i % 2 ? size * 0.24 : size;
+      c.lineTo(x + r * Math.sin(a), y - r * Math.cos(a));
+    }
+    c.closePath();
+    c.stroke();
+    c.fill();
+  }
+
+  // Star glints that twinkle on, around and trailing behind the snowflake: x, y, size.
+  const GLINTS = [
+    [-21, -12, 13], [17, 15, 12], [2, -2, 10], [27, -13, 14], [-25, 17, 12], [5, 30, 10],
+    [-9, -37, 13], [13, -46, 11], [-15, -59, 10], [7, -70, 9], [-3, -84, 7],
+  ];
+  function sparkle(c, time) {
+    c.save();
+    c.lineJoin = 'round';
+    c.lineWidth = 2.5;
+    c.strokeStyle = '#3f8ddb';
+    c.fillStyle = '#ffffff';
+    GLINTS.forEach(([x, y, size], i) => {
+      // Each glint brightens and fades about 1.3 times a second, at its own moment.
+      const bright = 0.5 + 0.5 * Math.sin(time * 8 + i * 2.4);
+      c.globalAlpha = Math.min(1, bright * 1.5);
+      star(c, x, y, size * (0.35 + 0.65 * bright));
+    });
+    c.restore();
+  }
+  function glow(c, time) {
+    const r = 46 + 5 * Math.sin(time * 6);
+    const light = c.createRadialGradient(0, 0, 6, 0, 0, r);
+    light.addColorStop(0, 'rgba(225,245,255,.85)');
+    light.addColorStop(0.5, 'rgba(170,220,255,.4)');
+    light.addColorStop(1, 'rgba(170,220,255,0)');
+    circle(c, 0, 0, r, light);
+  }
+
+  // Bigger than the background snow, with a dark edge so it shows against the pale horizon.
+  // Pass a time in seconds to make it glow and sparkle; without one it is a plain icon.
+  function snowflake(c, _colour, time = null) {
+    if (time !== null) glow(c, time);
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    for (const [colour, width] of [['#7a4300', 9.5], ['#ffcf3f', 5]]) {
+    for (const [colour, width] of [['#1f5fa8', 9], ['#eafaff', 4]]) {
       c.strokeStyle = colour;
       c.lineWidth = width;
       c.beginPath();
@@ -80,6 +122,7 @@
       }
       c.stroke();
     }
+    if (time !== null) sparkle(c, time);
   }
 
   // Origin is the top edge of the sleigh, where items land.

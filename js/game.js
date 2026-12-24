@@ -211,7 +211,8 @@
       ctx.save();
       ctx.translate(item.x, crossed * H - 20);
       ctx.rotate(item.spin * Math.sin(crossed * 7) * 0.22);
-      Art[item.kind](ctx, item.colour); // present, coal or snowflake
+      // Only the snowflake uses the time, to sparkle. It holds still for reduced motion.
+      Art[item.kind](ctx, item.colour, calm.matches ? 0 : round.time);
       ctx.restore();
     }
 

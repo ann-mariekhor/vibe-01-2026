@@ -36,7 +36,19 @@
     return first && second ? [first[1][0], second[1][0]] : null;
   }
 
-  const api = { individuals, teamTotals, suggestPair };
+  // Groups of players who joined from the same phone, and players whose phone is not known.
+  // `devices` holds a random number that each phone made up for itself.
+  function sharedPhones({ devices = {}, ...room }) {
+    const people = individuals(room).sort((a, b) => a.name.localeCompare(b.name));
+    const phones = {};
+    for (const p of people) if (devices[p.uid]) (phones[devices[p.uid]] ||= []).push(p);
+    return {
+      groups: Object.values(phones).filter((group) => group.length > 1),
+      unknown: people.filter((p) => !devices[p.uid]),
+    };
+  }
+
+  const api = { individuals, teamTotals, suggestPair, sharedPhones };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Standings = api;
 })(this);

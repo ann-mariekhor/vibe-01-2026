@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { individuals, teamTotals, suggestPair } = require('../js/standings.js');
+const { individuals, teamTotals, suggestPair, sharedPhones } = require('../js/standings.js');
 
 const room = () => ({
   teams: { t1: { name: 'Elves', colour: 0 }, t2: { name: 'Reindeer', colour: 1 }, t3: { name: 'Stars', colour: 2 } },
@@ -53,7 +53,14 @@ test('suggested pairs get everyone through with 4 teams of 6', () => {
   assert.equal(matches, 12);
 });
 
+test('players on the same phone are grouped, and unknown phones are listed', () => {
+  const { groups, unknown } = sharedPhones({ ...room(), devices: { a: 'phone1', b: 'phone2', c: 'phone1', d: 'phone3', gone: 'phone3' } });
+  assert.deepEqual(groups.map((g) => g.map((p) => p.name)), [['Ada', 'Cy']]);
+  assert.deepEqual(unknown.map((p) => p.name), ['Eve']);
+});
+
 test('an empty room works', () => {
+  assert.deepEqual(sharedPhones({}), { groups: [], unknown: [] });
   assert.deepEqual(teamTotals({}), []);
   assert.deepEqual(individuals({}), []);
   assert.equal(suggestPair({}), null);

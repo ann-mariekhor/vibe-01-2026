@@ -22,7 +22,7 @@ To test the live mode without the real database, run the Firebase emulator with 
 | `js/check.js` | Tells a phone that is too old for the game. Loads first and uses only very old JavaScript |
 | `js/rules.js` | Points, difficulty, item schedule. No browser code |
 | `js/scores.js` | One-phone leaderboard storage. No browser code |
-| `js/standings.js` | Live team totals, rankings and next pair. No browser code |
+| `js/standings.js` | Live team totals, rankings, next pair and shared phones. No browser code |
 | `js/art.js` | All drawing |
 | `js/sound.js` | Synthesised sounds and the mute setting |
 | `js/engine.js` | One round: movement, catching, drawing, steering. Shared by all pages |

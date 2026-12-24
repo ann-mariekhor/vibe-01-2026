@@ -16,6 +16,12 @@
             "$other": { ".validate": false }
           }
         },
+        "devices": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $room + '/players/' + $uid).exists() && (!data.exists() || data.val() === newData.val())",
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{8,24}$/)"
+          }
+        },
         "live": {
           "$match": {
             "$uid": {

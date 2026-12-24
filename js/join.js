@@ -121,6 +121,16 @@
   function savePhone() {
     try { localStorage.setItem(PEOPLE_KEY, JSON.stringify(phone)); return true; } catch { return false; }
   }
+  // A random number this phone makes up once, so the host can see who shares a phone.
+  function phoneId() {
+    const key = 'catch-the-presents.phone';
+    try {
+      if (!localStorage.getItem(key)) {
+        localStorage.setItem(key, Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join(''));
+      }
+      return localStorage.getItem(key);
+    } catch { return null; }
+  }
   // Starting the page again as someone else is the simplest way to change every listener.
   function playAs(id) {
     phone.current = id;
@@ -187,6 +197,11 @@
     return 'ok';
   }
 
+  function sendPhoneId() {
+    const id = phoneId();
+    if (id) room.child(`devices/${uid}`).set(id).catch(() => {}); // only for the host's list, so it never stops the game
+  }
+
   function watchRoom() {
     if (watching) return;
     watching = true;
@@ -235,6 +250,7 @@
       $('name').blur();
       await room.child(`players/${uid}`).set({ name, joinedAt: Live.now(), online: true });
       rememberPerson(room.key, name);
+      sendPhoneId();
       watchRoom();
     } catch {
       joinError('That did not work. Check your connection and try again.');
@@ -303,7 +319,7 @@
       const found = await openRoom(asked);
       if (found === 'old') { message('This page is out of date', 'Reload it to join.'); return; }
       const me = found === 'ok' ? (await room.child(`players/${uid}`).get()).val() : null;
-      if (me) { rememberPerson(asked, me.name); watchRoom(); return; }
+      if (me) { rememberPerson(asked, me.name); sendPhoneId(); watchRoom(); return; }
     } catch { /* the form below reports any problem when they join */ }
   }
   show('join');

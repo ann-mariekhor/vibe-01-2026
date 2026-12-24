@@ -124,3 +124,14 @@ Defaults:
 - **Oldest phones:** iOS 13.4 or Chrome 80. The Firebase library uses code that older browsers cannot read. This was tested by removing newer features from a current browser, not on real old phones.
 - **Shared phones:** each person gets their own anonymous sign-in, so the database rules did not change. The phone remembers who has joined from it in the current room. The switch is hidden while someone is being called or is playing.
 - **One person at a time:** the others on a shared phone show as "away" on the host page, and **Suggest a pair** skips them until the phone switches to them.
+
+## 16. A list of shared phones for the host (Owner, 2026-12-24)
+
+Owner's choice: the host can see who shares a phone, to spot someone joining twice to raise a team's total.
+
+Defaults:
+
+- **How it works:** each phone makes up a random number and saves it with its players under `devices`. It says nothing about the phone or its owner. A player cannot change or delete it later, and **End and delete everything** removes it.
+- **It informs, it does not block.** Sharing a phone is allowed. Two people on one team from one phone are marked "Same team".
+- **What it misses:** a private tab, another browser or a second phone counts as a new phone. The host still assigns every team, so a headcount per team is the real check.
+- **Database rules changed.** Until the new rules are published, joining still works and the list says "Not checked". `VERSION` stays at 1, because older pages keep working.

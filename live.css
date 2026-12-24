@@ -103,6 +103,9 @@ body.host {
 .team li.away .who { color: var(--quiet); font-weight: 400; }
 .host .note { color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
 .team-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.shared { padding: 2px 7px; border-radius: 8px; background: #ffe9ad; color: #5c4300; font-size: 12px; font-weight: 700; white-space: nowrap; }
+#shared-card li { flex-wrap: wrap; }
+#shared-card .check b { padding: 2px 7px; border-radius: 8px; background: var(--berry-dark); color: #fff; font-size: 13px; }
 /* While typing, the name looks like a text field. Enter or a click elsewhere saves it. */
 .team-name:focus { background: #fff !important; color: var(--ink); box-shadow: inset 0 0 0 2px #8794ac; }
 .team-name:focus + button { visibility: hidden; }

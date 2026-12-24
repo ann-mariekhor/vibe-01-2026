@@ -47,7 +47,7 @@ These values identify the project and are not passwords. The rules from step 3 d
 2. Players scan the QR code and type a nickname.
 3. Give each player a team. Click **Rename** on a team to give it your own name, then press Enter.
 4. Click **Suggest a pair** or choose two players, then **Call players**.
-   - **Sharing a phone:** tap **Someone else is playing on this phone**, then **New player**. Everyone keeps their own score. Switch to the right person before you call them.
+   - **Sharing a phone:** tap **Someone else is playing on this phone**, then **New player**. Everyone keeps their own score. Switch to the right person before you call them. **Shared phones** on the Players tab lists who shares a phone, and marks two people on the same team.
 5. When both have tapped **I'm ready** on their phones, click **Start**.
 
 Use the same browser on the laptop all evening. The room belongs to it, and it finds the room again after a reload.
